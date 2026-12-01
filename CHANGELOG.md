@@ -8,6 +8,15 @@ The readme of each component (`components/core/<component>/readme.md`) ends its 
 
 The remaining work, split into small tasks (bugs, accessibility checks, browser support, components, theme, tooling, release and the owner actions outside of the repository), is listed in [docs/backlog.md](docs/backlog.md), in French.
 
+### Added
+
+- **Standalone custom elements**: a new Stencil output, `dist-custom-elements` (`dist/components/`), gives one ES module per component, `dot-stash/components/<tag>.js` (`defineCustomElement()` and the class, with the declaration file next to it), and `dot-stash/components` (the shared utilities and the helpers of the runtime). Nothing is registered by an import: the project defines what it uses, and its bundler (Vite, webpack, Rollup) bundles the code, so there is no chunk to copy. The modules import `@stencil/core/internal/client` (`externalRuntime`), so a project that has its own Stencil runtime shares it: `@stencil/core` (4.45.2 or later in the 4 series) is now an **optional peer dependency**, needed for these entry points only; `dot-stash` still has no dependency of its own. The `exports` of `package.json` list the two entry points (`dist/` was already in `files`). The README explains the three ways to use the components: the lazy loader, the custom elements with a bundler, and from another Stencil library (see [From the package](README.md#from-the-package)).
+- `npm run check:package` also checks the custom elements of the archive: `dot-stash/components` and one module with its declarations per tag, the types, and a production build of a small Vite project that defines `ds-trigger`, `ds-range`, `ds-panel-group` and `ds-panel` from them, opened in Chromium, where they must hydrate with no failed request. It needs Chromium (`npx playwright install chromium`, or `CHROMIUM_PATH`): CI and the release workflow install it.
+
+### Documentation
+
+- The README warns that the lazy loader (`dot-stash/loader`) does not survive `vite build`: the `ds-*.entry.js` files it loads at run time are neither bundled nor copied, so no component renders in production (it works with the development server). With Vite, use the custom elements.
+
 ## [0.2.0] - 2026-11-12
 
 The first release with its package attached (`dot-stash-0.2.0.tgz`, see [Install](README.md#install)): new components, the SCSS engine in the package, and the release workflow.

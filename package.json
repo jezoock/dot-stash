@@ -37,6 +37,14 @@
       "import": "./loader/index.js",
       "require": "./loader/index.cjs.js"
     },
+    "./components": {
+      "types": "./dist/components/index.d.ts",
+      "import": "./dist/components/index.js"
+    },
+    "./components/*.js": {
+      "types": "./dist/components/*.d.ts",
+      "import": "./dist/components/*.js"
+    },
     "./dist/*": "./dist/*",
     "./scss/*": "./scss/*",
     "./package.json": "./package.json"
@@ -53,6 +61,14 @@
   ],
   "engines": {
     "node": ">=22"
+  },
+  "peerDependencies": {
+    "@stencil/core": "^4.45.2"
+  },
+  "peerDependenciesMeta": {
+    "@stencil/core": {
+      "optional": true
+    }
   },
   "scripts": {
     "build": "stencil build --docs",
