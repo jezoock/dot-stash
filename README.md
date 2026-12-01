@@ -24,7 +24,7 @@ The package is not published to a registry. A project installs it from a release
 Each release (a tag `v<version>`, see [Releasing](#releasing)) has the package attached, built: the archive of `npm pack`, `dot-stash-<version>.tgz` (the files of `files`, see [Build output](#build-output)). A project installs it by its address, which stays the same for that version:
 
 ```sh
-npm install https://github.com/jezoock/dot-stash/releases/download/v0.2.0/dot-stash-0.2.0.tgz
+npm install https://github.com/jezoock/dot-stash/releases/download/v0.3.0/dot-stash-0.3.0.tgz
 ```
 
 npm writes the address in the `dependencies` of the project and the checksum of the archive in its lockfile; nothing is built on install (no Node.js 22, no devDependencies of the library), and the package has no dependency of its own. To change the version, install the address of another release. The project then imports the package as in [From the package](#from-the-package).
@@ -32,8 +32,8 @@ npm writes the address in the `dependencies` of the project and the checksum of 
 While the repository is private, GitHub serves the files of its releases to an authenticated request of the API only, which npm cannot make: the address above answers "Not Found" to npm. Download the archive first, with the GitHub CLI (signed in with access to the repository; in a GitHub Actions workflow of another repository, a token with read access to this one), then install the file, which the project can commit (`vendor/`):
 
 ```sh
-gh release download v0.2.0 --repo jezoock/dot-stash --pattern 'dot-stash-*.tgz' --dir vendor
-npm install ./vendor/dot-stash-0.2.0.tgz
+gh release download v0.3.0 --repo jezoock/dot-stash --pattern 'dot-stash-*.tgz' --dir vendor
+npm install ./vendor/dot-stash-0.3.0.tgz
 ```
 
 The first version with an archive is the first one tagged after the release workflow was added (0.2.0 in the examples): the tag `v0.1.0` predates it, and 0.1.0 has no archive.

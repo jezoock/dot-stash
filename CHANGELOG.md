@@ -8,6 +8,8 @@ The readme of each component (`components/core/<component>/readme.md`) ends its 
 
 The remaining work, split into small tasks (bugs, accessibility checks, browser support, components, theme, tooling, release and the owner actions outside of the repository), is listed in [docs/backlog.md](docs/backlog.md), in French.
 
+## [0.3.0] - 2026-12-01
+
 ### Added
 
 - **Standalone custom elements**: a new Stencil output, `dist-custom-elements` (`dist/components/`), gives one ES module per component, `dot-stash/components/<tag>.js` (`defineCustomElement()` and the class, with the declaration file next to it), and `dot-stash/components` (the shared utilities and the helpers of the runtime). Nothing is registered by an import: the project defines what it uses, and its bundler (Vite, webpack, Rollup) bundles the code, so there is no chunk to copy. The modules import `@stencil/core/internal/client` (`externalRuntime`), so a project that has its own Stencil runtime shares it: `@stencil/core` (4.45.2 or later in the 4 series) is now an **optional peer dependency**, needed for these entry points only; `dot-stash` still has no dependency of its own. The `exports` of `package.json` list the two entry points (`dist/` was already in `files`). The README explains the three ways to use the components: the lazy loader, the custom elements with a bundler, and from another Stencil library (see [From the package](README.md#from-the-package)).
@@ -163,6 +165,7 @@ Bugs of the original code, fixed in this release (the component readmes give the
 - The hard-coded keys and tokens of the original code are removed: a key of a map service, the webservice key of a shop, the key of a rich-text editor service, and an admin token and the name of an admin folder. The git history was purged of their values (they read `***REMOVED***`), but they were public before: rotate them, rename the admin folder, and check that no clone or fork of the former history remains (owner actions, outside of the repository).
 - No runtime dependency and no external service: the library loads nothing from a third-party host (the icons are in the stylesheets, no font file, no CDN, no service worker that would load Workbox from a CDN).
 
-[Unreleased]: https://github.com/jezoock/dot-stash/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/jezoock/dot-stash/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/jezoock/dot-stash/releases/tag/v0.3.0
 [0.2.0]: https://github.com/jezoock/dot-stash/releases/tag/v0.2.0
 [0.1.0]: https://github.com/jezoock/dot-stash/releases/tag/v0.1.0
