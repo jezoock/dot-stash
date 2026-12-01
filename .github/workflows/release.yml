@@ -56,6 +56,11 @@ jobs:
           archive="$(npm pack --json --pack-destination "$RUNNER_TEMP" | node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(0, "utf8"))[0].filename)')"
           echo "ARCHIVE=$RUNNER_TEMP/$archive" >> "$GITHUB_ENV"
 
+      # The check opens a Vite build that uses the custom elements of the archive in Chromium (the one of the Playwright
+      # version of package-lock.json, with the system libraries it needs).
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
       - name: Check the archive installed by its address
         run: node scripts/check-package.mjs "$ARCHIVE"
 

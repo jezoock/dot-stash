@@ -38,5 +38,24 @@ export const config: Config = {
       // scripts/build-css.mjs writes dist/css: do not let Stencil empty dist/ before each build.
       empty: false,
     },
+    {
+      // Standalone custom elements, imported one by one (`dot-stash/components/<tag>.js`, package.json "exports"): each
+      // module exports its class and a `defineCustomElement()` that registers it and the components it renders. The
+      // bundler of the project bundles them, so no chunk has to be copied (unlike the lazy build of `dist`, loaded by
+      // `dot-stash/loader`, whose `ds-*.entry.js` files Vite does not copy to a production build).
+      type: 'dist-custom-elements',
+      // Inside dist/, which the "files" of package.json already publishes. Stencil empties this folder only (not dist/css).
+      dir: 'dist/components',
+      // `@stencil/core/*` stays an import (the default of Stencil 4, set here because the package relies on it): a project
+      // that has its own Stencil runtime (another Stencil library, such as the one that wraps dot-stash) shares it
+      // instead of bundling a second copy, and the files are not hashed. A project without Stencil installs
+      // `@stencil/core` (an optional peer dependency of the package) for this entry point only.
+      externalRuntime: true,
+      // No registration as a side effect of an import, no re-export of every component: the project defines what it uses
+      // (`customElementsExportBehavior: 'default'`), and the bundler leaves out the rest.
+      customElementsExportBehavior: 'default',
+      // dist/components/<tag>.d.ts, typed with dist/types/components.d.ts.
+      generateTypeDeclarations: true,
+    },
   ],
 };
