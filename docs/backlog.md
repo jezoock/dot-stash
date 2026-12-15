@@ -1,6 +1,6 @@
 # Backlog
 
-La liste de travail de dot-stash après la version 0.1.0 (10 novembre 2026) : tout ce qui reste à faire, découpé en tâches aussi petites que possible, chacune faisable seule, dans une session. Les tâches qui changent l'API ou le rendu ajoutent leur entrée au [CHANGELOG](../CHANGELOG.md), section [Unreleased]. Les tâches faites sont retirées des listes et notées à la fin, dans [Terminées](#terminées).
+La liste de travail de dot-stash après la version 0.3.0 (1er décembre 2026) : tout ce qui reste à faire, découpé en tâches aussi petites que possible, chacune faisable seule, dans une session. Les tâches qui changent l'API ou le rendu ajoutent leur entrée au [CHANGELOG](../CHANGELOG.md), section [Unreleased]. Les tâches faites sont retirées des listes et notées à la fin, dans [Terminées](#terminées).
 
 **Taille** : XS, une heure au plus ; S, une demi-journée au plus ; M, un à deux jours. **Décision** : « oui » quand la tâche attend un choix de votre part (ou une action de votre part, hors du dépôt) avant de commencer, ou en est un.
 
@@ -16,21 +16,21 @@ La liste de travail de dot-stash après la version 0.1.0 (10 novembre 2026) : to
 | [Outillage](#outillage)                                 | 17      | 7   | 10  | 0   | 1             |
 | [Tests](#tests)                                         | 5       | 3   | 2   | 0   | 1             |
 | [Documentation](#documentation)                         | 7       | 6   | 1   | 0   | 0             |
-| [Release](#release)                                     | 4       | 1   | 3   | 0   | 3             |
+| [Release](#release)                                     | 4       | 3   | 1   | 0   | 1             |
 | [Sécurité et hors dépôt](#sécurité-et-hors-dépôt)       | 2       | 1   | 1   | 0   | 2             |
 | [Idées](#idées)                                         | 8       | 1   | 0   | 7   | 6             |
-| **Total**                                               | **129** | 39  | 76  | 14  | 61            |
+| **Total**                                               | **129** | 41  | 74  | 14  | 59            |
 
 ## Ordre suggéré
 
-1. **Tag et secrets** : poser le tag `v0.1.0` (B-117), puis les dernières actions de sécurité, hors du dépôt (B-128, B-129).
-2. **Petits correctifs sûrs** : B-053, B-001, B-002.
-3. **Décisions groupées** (une séance avec vous) : tokens hérités (B-074), props sans effet (B-067), délai du toaster (B-066), page de développement (B-101), et les autres tâches marquées « oui ».
+1. **Secrets** : les dernières actions de sécurité, hors du dépôt (B-128, B-129), d'autant que le dépôt est désormais public.
+2. **Petits correctifs sûrs** : B-053, B-001, B-002, les alertes de `npm audit` (B-105), puis les suites des releases 0.2.0 et 0.3.0 : l'installation par l'adresse de l'archive, le dépôt étant public (B-143), le chargeur paresseux avec le serveur de développement de Vite (B-145), les options de `dist-custom-elements` (B-144).
+3. **Décisions groupées** (une séance avec vous) : tokens hérités (B-074), props sans effet (B-067), délai du toaster (B-066), page de développement (B-101), registre npm (B-121), et les autres tâches marquées « oui ».
 4. **Compatibilité** : Firefox puis WebKit en CI (B-038, B-039), le tri par domaine, et la déclaration de support (B-052).
-5. **Accessibilité manuelle** : la page de test (B-004), puis les passes au lecteur d'écran et les audits, groupe par groupe.
+5. **Accessibilité manuelle** : la page de test (B-004), puis les passes au lecteur d'écran et les audits, groupe par groupe (les composants de la 0.2.0 compris : `ds-range`, `ds-thumb`, `ds-scroller`, `ds-sortable`).
 6. **Outillage** : export des tokens, contrastes, parité, générateurs ; puis les composants, le thème, les tests et la documentation au fil de l'eau ; les idées sur décision.
 
-Les cinq premières tâches suggérées : B-117 (Poser le tag `v0.1.0` sur le commit de fusion de la 0.1.0), B-128 (Renommer le dossier d'administration exposé), B-053 (ds-select : garder l'état désactivé sans `:has()`), B-001 (ds-slider : les diapositives sont remplacées par des copies à chaque défilement), B-038 (Ajouter Firefox aux tests navigateur (local et CI)).
+Les cinq premières tâches suggérées : B-128 (Renommer le dossier d'administration exposé), B-129 (Vérifier qu'aucun clone ni fork de l'ancien historique ne subsiste), B-053 (ds-select : garder l'état désactivé sans `:has()`), B-001 (ds-slider : les diapositives sont remplacées par des copies à chaque défilement), B-002 (ds-field : `form.submit()` ne masque pas de nouveau le mot de passe).
 
 ## Toutes les tâches
 
@@ -140,7 +140,7 @@ Les cinq premières tâches suggérées : B-117 (Poser le tag `v0.1.0` sur le co
 | [B-102](#b-102) | Page de développement : génération depuis les exemples                                                                   | outillage                 | S      | B-101, B-098               | non      |
 | [B-103](#b-103) | Page de développement : documentation                                                                                    | outillage                 | XS     | B-102                      | non      |
 | [B-104](#b-104) | npm 10 ne peut pas ajouter de dépendance de test                                                                         | tests                     | XS     | —                          | oui      |
-| [B-105](#b-105) | npm audit : 10 alertes modérées (minimatch d'ESLint)                                                                     | tests                     | XS     | —                          | non      |
+| [B-105](#b-105) | npm audit : 11 alertes des dépendances de développement (minimatch, ws, cross-spawn)                                     | tests                     | XS     | —                          | non      |
 | [B-106](#b-106) | Revérifier les contournements de `test/setup/` à chaque mise à jour                                                      | tests                     | XS     | —                          | non      |
 | [B-107](#b-107) | Tests navigateur fondés sur des durées                                                                                   | tests                     | S      | —                          | non      |
 | [B-108](#b-108) | Tester ds-slider vertical (`orientation: vtc`)                                                                           | tests                     | S      | —                          | non      |
@@ -151,10 +151,10 @@ Les cinq premières tâches suggérées : B-117 (Poser le tag `v0.1.0` sur le co
 | [B-113](#b-113) | Décrire les props sans description : superpositions et formulaires                                                       | documentation             | XS     | —                          | non      |
 | [B-114](#b-114) | Test : toute API publique a une description                                                                              | documentation             | XS     | B-111, B-112, B-113        | non      |
 | [B-115](#b-115) | README : une section des limites connues                                                                                 | documentation             | XS     | —                          | non      |
-| [B-117](#b-117) | Poser le tag `v0.1.0` sur le commit de fusion de la 0.1.0                                                                | release                   | XS     | —                          | oui      |
-| [B-121](#b-121) | Publier sur un registre npm (public ou privé)                                                                            | release                   | S      | B-120                      | oui      |
-| [B-122](#b-122) | Ajouter la cible `dist-custom-elements` (imports par composant)                                                          | release                   | S      | —                          | oui      |
-| [B-123](#b-123) | Tester les imports par composant dans un projet consommateur                                                             | release                   | S      | B-122                      | non      |
+| [B-121](#b-121) | Publier sur un registre npm (public ou privé)                                                                            | release                   | S      | —                          | oui      |
+| [B-143](#b-143) | Vérifier l'installation par l'adresse de l'archive, le dépôt étant public, et mettre à jour le README                    | release                   | XS     | —                          | non      |
+| [B-144](#b-144) | Vérifier les options de `dist-custom-elements` dans la documentation de Stencil                                          | release                   | XS     | —                          | non      |
+| [B-145](#b-145) | Vérifier le chargeur paresseux avec le serveur de développement de Vite                                                  | release                   | XS     | —                          | non      |
 | [B-128](#b-128) | Renommer le dossier d'administration exposé                                                                              | sécurité/hors dépôt       | XS     | —                          | oui      |
 | [B-129](#b-129) | Vérifier qu'aucun clone ni fork de l'ancien historique ne subsiste                                                       | sécurité/hors dépôt       | S      | —                          | oui      |
 | [B-130](#b-130) | Reprendre `grade-star` (note de 0 à 5) avec `ds-rating-list`                                                             | idée                      | M      | —                          | oui      |
@@ -214,7 +214,7 @@ Les cinq premières tâches suggérées : B-117 (Poser le tag `v0.1.0` sur le co
 
 ### Passes au lecteur d'écran
 
-Une passe par groupe de composants et par couple lecteur d'écran et navigateur, sur la page de test (B-004). Contexte commun : les rôles, noms, états et touches sont vérifiés automatiquement dans l'arbre d'accessibilité de Chromium (tests navigateur), jamais avec un lecteur d'écran. Catégorie : accessibilité ; taille : S ; dépend de : [B-004](#b-004) ; décision : oui (passe manuelle, par vous ou un testeur).
+Une passe par groupe de composants et par couple lecteur d'écran et navigateur, sur la page de test (B-004). Contexte commun : les rôles, noms, états et touches sont vérifiés automatiquement dans l'arbre d'accessibilité de Chromium (tests navigateur), jamais avec un lecteur d'écran. Les composants de la 0.2.0 sont rangés dans les groupes les plus proches : `ds-range` et `ds-sortable` avec les formulaires, `ds-scroller` et `ds-thumb` (les vignettes de ses rangées) avec la divulgation, près de `ds-slider` ; leurs points à vérifier sont notés dans [Terminées](#terminées) (B-138 à B-141). Catégorie : accessibilité ; taille : S ; dépend de : [B-004](#b-004) ; décision : oui (passe manuelle, par vous ou un testeur).
 
 Critères d'acceptation communs :
 
@@ -222,33 +222,33 @@ Critères d'acceptation communs :
 - pour chacun, le rôle, le nom, l'état et les changements annoncés correspondent au tableau « Names, roles and keyboard » du README et à la section Accessibility de son readme ;
 - les écarts sont notés (lecteur, navigateur, versions, pas à pas) et chacun devient une tâche de ce backlog ; un résumé daté est ajouté au readme du composant.
 
-| ID                      | Groupe                                                                                          | Lecteur et navigateur         |
-| ----------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------- |
-| <a id="b-005"></a>B-005 | formulaires (`ds-field`, `ds-toggle`, `ds-toggle-group`, `ds-combo`, `ds-select`, `ds-trigger`) | NVDA + Firefox                |
-| <a id="b-006"></a>B-006 | formulaires (`ds-field`, `ds-toggle`, `ds-toggle-group`, `ds-combo`, `ds-select`, `ds-trigger`) | NVDA + Chrome                 |
-| <a id="b-007"></a>B-007 | formulaires (`ds-field`, `ds-toggle`, `ds-toggle-group`, `ds-combo`, `ds-select`, `ds-trigger`) | VoiceOver + Safari (macOS)    |
-| <a id="b-008"></a>B-008 | formulaires (`ds-field`, `ds-toggle`, `ds-toggle-group`, `ds-combo`, `ds-select`, `ds-trigger`) | VoiceOver + Safari (iOS)      |
-| <a id="b-009"></a>B-009 | formulaires (`ds-field`, `ds-toggle`, `ds-toggle-group`, `ds-combo`, `ds-select`, `ds-trigger`) | JAWS + Chrome (si disponible) |
-| <a id="b-010"></a>B-010 | navigation (`ds-nav`, `ds-nav-item`, `ds-breadcrumb`, `ds-pagination`, `ds-back-to-top`)        | NVDA + Firefox                |
-| <a id="b-011"></a>B-011 | navigation (`ds-nav`, `ds-nav-item`, `ds-breadcrumb`, `ds-pagination`, `ds-back-to-top`)        | NVDA + Chrome                 |
-| <a id="b-012"></a>B-012 | navigation (`ds-nav`, `ds-nav-item`, `ds-breadcrumb`, `ds-pagination`, `ds-back-to-top`)        | VoiceOver + Safari (macOS)    |
-| <a id="b-013"></a>B-013 | navigation (`ds-nav`, `ds-nav-item`, `ds-breadcrumb`, `ds-pagination`, `ds-back-to-top`)        | VoiceOver + Safari (iOS)      |
-| <a id="b-014"></a>B-014 | navigation (`ds-nav`, `ds-nav-item`, `ds-breadcrumb`, `ds-pagination`, `ds-back-to-top`)        | JAWS + Chrome (si disponible) |
-| <a id="b-015"></a>B-015 | divulgation (`ds-panel-group`, `ds-panel` en onglets et en accordéon, `ds-slider`)              | NVDA + Firefox                |
-| <a id="b-016"></a>B-016 | divulgation (`ds-panel-group`, `ds-panel` en onglets et en accordéon, `ds-slider`)              | NVDA + Chrome                 |
-| <a id="b-017"></a>B-017 | divulgation (`ds-panel-group`, `ds-panel` en onglets et en accordéon, `ds-slider`)              | VoiceOver + Safari (macOS)    |
-| <a id="b-018"></a>B-018 | divulgation (`ds-panel-group`, `ds-panel` en onglets et en accordéon, `ds-slider`)              | VoiceOver + Safari (iOS)      |
-| <a id="b-019"></a>B-019 | divulgation (`ds-panel-group`, `ds-panel` en onglets et en accordéon, `ds-slider`)              | JAWS + Chrome (si disponible) |
-| <a id="b-020"></a>B-020 | superpositions (`ds-modal`, `ds-sidebar`, `ds-tooltip`)                                         | NVDA + Firefox                |
-| <a id="b-021"></a>B-021 | superpositions (`ds-modal`, `ds-sidebar`, `ds-tooltip`)                                         | NVDA + Chrome                 |
-| <a id="b-022"></a>B-022 | superpositions (`ds-modal`, `ds-sidebar`, `ds-tooltip`)                                         | VoiceOver + Safari (macOS)    |
-| <a id="b-023"></a>B-023 | superpositions (`ds-modal`, `ds-sidebar`, `ds-tooltip`)                                         | VoiceOver + Safari (iOS)      |
-| <a id="b-024"></a>B-024 | superpositions (`ds-modal`, `ds-sidebar`, `ds-tooltip`)                                         | JAWS + Chrome (si disponible) |
-| <a id="b-025"></a>B-025 | retours (`ds-alert`, `ds-toaster`, `ds-badge`, `ds-loader`, `ds-ajax`)                          | NVDA + Firefox                |
-| <a id="b-026"></a>B-026 | retours (`ds-alert`, `ds-toaster`, `ds-badge`, `ds-loader`, `ds-ajax`)                          | NVDA + Chrome                 |
-| <a id="b-027"></a>B-027 | retours (`ds-alert`, `ds-toaster`, `ds-badge`, `ds-loader`, `ds-ajax`)                          | VoiceOver + Safari (macOS)    |
-| <a id="b-028"></a>B-028 | retours (`ds-alert`, `ds-toaster`, `ds-badge`, `ds-loader`, `ds-ajax`)                          | VoiceOver + Safari (iOS)      |
-| <a id="b-029"></a>B-029 | retours (`ds-alert`, `ds-toaster`, `ds-badge`, `ds-loader`, `ds-ajax`)                          | JAWS + Chrome (si disponible) |
+| ID                      | Groupe                                                                                                                     | Lecteur et navigateur         |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| <a id="b-005"></a>B-005 | formulaires (`ds-field`, `ds-toggle`, `ds-toggle-group`, `ds-combo`, `ds-select`, `ds-trigger`, `ds-range`, `ds-sortable`) | NVDA + Firefox                |
+| <a id="b-006"></a>B-006 | formulaires (`ds-field`, `ds-toggle`, `ds-toggle-group`, `ds-combo`, `ds-select`, `ds-trigger`, `ds-range`, `ds-sortable`) | NVDA + Chrome                 |
+| <a id="b-007"></a>B-007 | formulaires (`ds-field`, `ds-toggle`, `ds-toggle-group`, `ds-combo`, `ds-select`, `ds-trigger`, `ds-range`, `ds-sortable`) | VoiceOver + Safari (macOS)    |
+| <a id="b-008"></a>B-008 | formulaires (`ds-field`, `ds-toggle`, `ds-toggle-group`, `ds-combo`, `ds-select`, `ds-trigger`, `ds-range`, `ds-sortable`) | VoiceOver + Safari (iOS)      |
+| <a id="b-009"></a>B-009 | formulaires (`ds-field`, `ds-toggle`, `ds-toggle-group`, `ds-combo`, `ds-select`, `ds-trigger`, `ds-range`, `ds-sortable`) | JAWS + Chrome (si disponible) |
+| <a id="b-010"></a>B-010 | navigation (`ds-nav`, `ds-nav-item`, `ds-breadcrumb`, `ds-pagination`, `ds-back-to-top`)                                   | NVDA + Firefox                |
+| <a id="b-011"></a>B-011 | navigation (`ds-nav`, `ds-nav-item`, `ds-breadcrumb`, `ds-pagination`, `ds-back-to-top`)                                   | NVDA + Chrome                 |
+| <a id="b-012"></a>B-012 | navigation (`ds-nav`, `ds-nav-item`, `ds-breadcrumb`, `ds-pagination`, `ds-back-to-top`)                                   | VoiceOver + Safari (macOS)    |
+| <a id="b-013"></a>B-013 | navigation (`ds-nav`, `ds-nav-item`, `ds-breadcrumb`, `ds-pagination`, `ds-back-to-top`)                                   | VoiceOver + Safari (iOS)      |
+| <a id="b-014"></a>B-014 | navigation (`ds-nav`, `ds-nav-item`, `ds-breadcrumb`, `ds-pagination`, `ds-back-to-top`)                                   | JAWS + Chrome (si disponible) |
+| <a id="b-015"></a>B-015 | divulgation (`ds-panel-group`, `ds-panel` en onglets et en accordéon, `ds-slider`, `ds-scroller`, `ds-thumb`)              | NVDA + Firefox                |
+| <a id="b-016"></a>B-016 | divulgation (`ds-panel-group`, `ds-panel` en onglets et en accordéon, `ds-slider`, `ds-scroller`, `ds-thumb`)              | NVDA + Chrome                 |
+| <a id="b-017"></a>B-017 | divulgation (`ds-panel-group`, `ds-panel` en onglets et en accordéon, `ds-slider`, `ds-scroller`, `ds-thumb`)              | VoiceOver + Safari (macOS)    |
+| <a id="b-018"></a>B-018 | divulgation (`ds-panel-group`, `ds-panel` en onglets et en accordéon, `ds-slider`, `ds-scroller`, `ds-thumb`)              | VoiceOver + Safari (iOS)      |
+| <a id="b-019"></a>B-019 | divulgation (`ds-panel-group`, `ds-panel` en onglets et en accordéon, `ds-slider`, `ds-scroller`, `ds-thumb`)              | JAWS + Chrome (si disponible) |
+| <a id="b-020"></a>B-020 | superpositions (`ds-modal`, `ds-sidebar`, `ds-tooltip`)                                                                    | NVDA + Firefox                |
+| <a id="b-021"></a>B-021 | superpositions (`ds-modal`, `ds-sidebar`, `ds-tooltip`)                                                                    | NVDA + Chrome                 |
+| <a id="b-022"></a>B-022 | superpositions (`ds-modal`, `ds-sidebar`, `ds-tooltip`)                                                                    | VoiceOver + Safari (macOS)    |
+| <a id="b-023"></a>B-023 | superpositions (`ds-modal`, `ds-sidebar`, `ds-tooltip`)                                                                    | VoiceOver + Safari (iOS)      |
+| <a id="b-024"></a>B-024 | superpositions (`ds-modal`, `ds-sidebar`, `ds-tooltip`)                                                                    | JAWS + Chrome (si disponible) |
+| <a id="b-025"></a>B-025 | retours (`ds-alert`, `ds-toaster`, `ds-badge`, `ds-loader`, `ds-ajax`)                                                     | NVDA + Firefox                |
+| <a id="b-026"></a>B-026 | retours (`ds-alert`, `ds-toaster`, `ds-badge`, `ds-loader`, `ds-ajax`)                                                     | NVDA + Chrome                 |
+| <a id="b-027"></a>B-027 | retours (`ds-alert`, `ds-toaster`, `ds-badge`, `ds-loader`, `ds-ajax`)                                                     | VoiceOver + Safari (macOS)    |
+| <a id="b-028"></a>B-028 | retours (`ds-alert`, `ds-toaster`, `ds-badge`, `ds-loader`, `ds-ajax`)                                                     | VoiceOver + Safari (iOS)      |
+| <a id="b-029"></a>B-029 | retours (`ds-alert`, `ds-toaster`, `ds-badge`, `ds-loader`, `ds-ajax`)                                                     | JAWS + Chrome (si disponible) |
 
 ### B-030
 
@@ -285,7 +285,7 @@ Critères d'acceptation communs :
 **Audit WCAG 2.2 AA / RGAA 4.1 : formulaires**
 
 - **Catégorie** : accessibilité · **Taille** : M · **Dépend de** : [B-004](#b-004) · **Décision** : oui (audit manuel)
-- **Contexte** : Les composants suivent les motifs WAI-ARIA et sont testés dans Chromium (arbre d'accessibilité, clavier), mais aucun audit complet n'a été fait. Groupe : formulaires (`ds-field`, `ds-toggle`, `ds-toggle-group`, `ds-combo`, `ds-select`, `ds-trigger`).
+- **Contexte** : Les composants suivent les motifs WAI-ARIA et sont testés dans Chromium (arbre d'accessibilité, clavier), mais aucun audit complet n'a été fait. Groupe : formulaires (`ds-field`, `ds-toggle`, `ds-toggle-group`, `ds-combo`, `ds-select`, `ds-trigger`, `ds-range`, `ds-sortable`).
 - **Critères d'acceptation** :
   - Chaque critère RGAA applicable est évalué (conforme, non conforme, non applicable) dans une grille jointe au readme des composants du groupe ou dans docs/.
   - Chaque non-conformité devient une tâche de ce backlog (catégorie bug ou accessibilité).
@@ -305,7 +305,7 @@ Critères d'acceptation communs :
 **Audit WCAG 2.2 AA / RGAA 4.1 : divulgation**
 
 - **Catégorie** : accessibilité · **Taille** : M · **Dépend de** : [B-004](#b-004) · **Décision** : oui (audit manuel)
-- **Contexte** : Les composants suivent les motifs WAI-ARIA et sont testés dans Chromium (arbre d'accessibilité, clavier), mais aucun audit complet n'a été fait. Groupe : divulgation (`ds-panel-group`, `ds-panel` en onglets et en accordéon, `ds-slider`).
+- **Contexte** : Les composants suivent les motifs WAI-ARIA et sont testés dans Chromium (arbre d'accessibilité, clavier), mais aucun audit complet n'a été fait. Groupe : divulgation (`ds-panel-group`, `ds-panel` en onglets et en accordéon, `ds-slider`, `ds-scroller`, `ds-thumb`).
 - **Critères d'acceptation** :
   - Chaque critère RGAA applicable est évalué (conforme, non conforme, non applicable) dans une grille jointe au readme des composants du groupe ou dans docs/.
   - Chaque non-conformité devient une tâche de ce backlog (catégorie bug ou accessibilité).
@@ -358,7 +358,7 @@ Critères d'acceptation communs :
 **Trier et corriger les échecs « formulaires et `ElementInternals` » dans Firefox**
 
 - **Catégorie** : compatibilité navigateurs · **Taille** : S · **Dépend de** : [B-038](#b-038) · **Décision** : non
-- **Contexte** : Les tests navigateur de ce domaine, lancés dans Firefox : les composants associés aux formulaires (`ds-toggle`, `ds-toggle-group`, `ds-combo`), `ds-select`, `ds-field` : valeurs soumises, validation, `reset`, restauration, `fieldset` désactivé, libellés.
+- **Contexte** : Les tests navigateur de ce domaine, lancés dans Firefox : les composants associés aux formulaires (`ds-toggle`, `ds-toggle-group`, `ds-combo`), `ds-select`, `ds-field`, `ds-range` (son curseur, dessiné par `::-webkit-slider-thumb` et `::-moz-range-thumb`) : valeurs soumises, validation, `reset`, restauration, `fieldset` désactivé, libellés.
 - **Critères d'acceptation** :
   - Chaque test de ce domaine passe dans Firefox, ou son échec est expliqué (limite du navigateur) et le test est adapté ou sauté avec la raison.
   - Les corrections ne changent rien dans Chromium (tests verts, parité vérifiée à 375, 800 et 1280 px).
@@ -380,7 +380,7 @@ Critères d'acceptation communs :
 **Trier et corriger les échecs « focus et clavier » dans Firefox**
 
 - **Catégorie** : compatibilité navigateurs · **Taille** : S · **Dépend de** : [B-038](#b-038) · **Décision** : non
-- **Contexte** : Les tests navigateur de ce domaine, lancés dans Firefox : Tab, Maj+Tab, Échap, flèches, `:focus-visible`, `inert`, les pièges à focus de `ds-modal`, `checkVisibility()` dans `components/utils/focus.ts`.
+- **Contexte** : Les tests navigateur de ce domaine, lancés dans Firefox : Tab, Maj+Tab, Échap, flèches, `:focus-visible`, `inert`, les pièges à focus de `ds-modal`, `checkVisibility()` dans `components/utils/focus.ts`, le défilement de `ds-scroller` vers l'élément focalisé (calculé d'après celui de Chromium), le clavier de `ds-sortable`.
 - **Critères d'acceptation** :
   - Chaque test de ce domaine passe dans Firefox, ou son échec est expliqué (limite du navigateur) et le test est adapté ou sauté avec la raison.
   - Les corrections ne changent rien dans Chromium (tests verts, parité vérifiée à 375, 800 et 1280 px).
@@ -391,7 +391,7 @@ Critères d'acceptation communs :
 **Trier et corriger les échecs « media queries et points de rupture » dans Firefox**
 
 - **Catégorie** : compatibilité navigateurs · **Taille** : S · **Dépend de** : [B-038](#b-038) · **Décision** : non
-- **Contexte** : Les tests navigateur de ce domaine, lancés dans Firefox : la syntaxe d'intervalle (`width < 992px`), `matchMedia()`, `ds-rsp`, le mode de `ds-nav-item`, la pagination compacte, les largeurs fractionnaires (zoom).
+- **Contexte** : Les tests navigateur de ce domaine, lancés dans Firefox : la syntaxe d'intervalle (`width < 992px`), `matchMedia()`, `ds-rsp`, le mode de `ds-nav-item`, la pagination compacte, les largeurs fractionnaires (zoom), les tailles relatives au conteneur (`cqmin` : les initiales de `ds-thumb`).
 - **Critères d'acceptation** :
   - Chaque test de ce domaine passe dans Firefox, ou son échec est expliqué (limite du navigateur) et le test est adapté ou sauté avec la raison.
   - Les corrections ne changent rien dans Chromium (tests verts, parité vérifiée à 375, 800 et 1280 px).
@@ -424,7 +424,7 @@ Critères d'acceptation communs :
 **Trier et corriger les échecs « formulaires et `ElementInternals` » dans WebKit**
 
 - **Catégorie** : compatibilité navigateurs · **Taille** : S · **Dépend de** : [B-039](#b-039) · **Décision** : non
-- **Contexte** : Les tests navigateur de ce domaine, lancés dans WebKit : les composants associés aux formulaires (`ds-toggle`, `ds-toggle-group`, `ds-combo`), `ds-select`, `ds-field` : valeurs soumises, validation, `reset`, restauration, `fieldset` désactivé, libellés.
+- **Contexte** : Les tests navigateur de ce domaine, lancés dans WebKit : les composants associés aux formulaires (`ds-toggle`, `ds-toggle-group`, `ds-combo`), `ds-select`, `ds-field`, `ds-range` (son curseur, dessiné par `::-webkit-slider-thumb` et `::-moz-range-thumb`) : valeurs soumises, validation, `reset`, restauration, `fieldset` désactivé, libellés.
 - **Critères d'acceptation** :
   - Chaque test de ce domaine passe dans WebKit, ou son échec est expliqué (limite du navigateur) et le test est adapté ou sauté avec la raison.
   - Les corrections ne changent rien dans Chromium (tests verts, parité vérifiée à 375, 800 et 1280 px).
@@ -446,7 +446,7 @@ Critères d'acceptation communs :
 **Trier et corriger les échecs « focus et clavier » dans WebKit**
 
 - **Catégorie** : compatibilité navigateurs · **Taille** : S · **Dépend de** : [B-039](#b-039) · **Décision** : non
-- **Contexte** : Les tests navigateur de ce domaine, lancés dans WebKit : Tab, Maj+Tab, Échap, flèches, `:focus-visible`, `inert`, les pièges à focus de `ds-modal`, `checkVisibility()` dans `components/utils/focus.ts`.
+- **Contexte** : Les tests navigateur de ce domaine, lancés dans WebKit : Tab, Maj+Tab, Échap, flèches, `:focus-visible`, `inert`, les pièges à focus de `ds-modal`, `checkVisibility()` dans `components/utils/focus.ts`, le défilement de `ds-scroller` vers l'élément focalisé (calculé d'après celui de Chromium), le clavier de `ds-sortable`.
 - **Critères d'acceptation** :
   - Chaque test de ce domaine passe dans WebKit, ou son échec est expliqué (limite du navigateur) et le test est adapté ou sauté avec la raison.
   - Les corrections ne changent rien dans Chromium (tests verts, parité vérifiée à 375, 800 et 1280 px).
@@ -457,7 +457,7 @@ Critères d'acceptation communs :
 **Trier et corriger les échecs « media queries et points de rupture » dans WebKit**
 
 - **Catégorie** : compatibilité navigateurs · **Taille** : S · **Dépend de** : [B-039](#b-039) · **Décision** : non
-- **Contexte** : Les tests navigateur de ce domaine, lancés dans WebKit : la syntaxe d'intervalle (`width < 992px`), `matchMedia()`, `ds-rsp`, le mode de `ds-nav-item`, la pagination compacte, les largeurs fractionnaires (zoom).
+- **Contexte** : Les tests navigateur de ce domaine, lancés dans WebKit : la syntaxe d'intervalle (`width < 992px`), `matchMedia()`, `ds-rsp`, le mode de `ds-nav-item`, la pagination compacte, les largeurs fractionnaires (zoom), les tailles relatives au conteneur (`cqmin` : les initiales de `ds-thumb`).
 - **Critères d'acceptation** :
   - Chaque test de ce domaine passe dans WebKit, ou son échec est expliqué (limite du navigateur) et le test est adapté ou sauté avec la raison.
   - Les corrections ne changent rien dans Chromium (tests verts, parité vérifiée à 375, 800 et 1280 px).
@@ -1038,12 +1038,13 @@ Critères d'acceptation communs :
 
 ### B-105
 
-**npm audit : 10 alertes modérées (minimatch d'ESLint)**
+**npm audit : 11 alertes des dépendances de développement (minimatch, ws, cross-spawn)**
 
 - **Catégorie** : tests · **Taille** : XS · **Dépend de** : — · **Décision** : non
-- **Contexte** : `npm audit` signale 10 vulnérabilités modérées, toutes dans `minimatch` tiré par ESLint et typescript-eslint (dépendances de développement seulement, rien dans le paquet). Le correctif proposé (`npm audit fix --force`) installerait des versions incompatibles.
+- **Contexte** : Le 15 décembre 2026, `npm audit` signale 11 vulnérabilités, toutes dans des dépendances de développement (`npm audit --omit=dev` n'en trouve aucune ; rien dans le paquet) : 9 modérées dans `minimatch`, tiré par ESLint et typescript-eslint, une haute dans `ws`, tiré par `@vitest/browser`, et une critique dans `cross-spawn` (sous Windows), tiré par ESLint. Le correctif ne demande plus `--force` : `npm audit fix` reste dans les plages de `package.json` (typescript-eslint 8.72 → 8.76, par exemple).
 - **Critères d'acceptation** :
-  - Quand ESLint et typescript-eslint publient une version avec un `minimatch` corrigé : mise à jour, `npm audit` sans alerte, tous les contrôles verts.
+  - `npm audit fix` appliqué : `npm audit` sans alerte, le lockfile ne change que les paquets corrigés et leurs dépendances.
+  - Tous les contrôles verts (CI, tests navigateur, `npm run check:package`).
 
 ### B-106
 
@@ -1136,49 +1137,50 @@ Critères d'acceptation communs :
 **README : une section des limites connues**
 
 - **Catégorie** : documentation · **Taille** : XS · **Dépend de** : — · **Décision** : non
-- **Contexte** : Les limites sont dispersées (README Forms > Restore, readmes de `ds-field` (Limits), `ds-grid`, `ds-toaster`, Browser support).
+- **Contexte** : Les limites sont dispersées (README Forms > Restore, The lazy loader (le chargeur paresseux ne survit pas à `vite build`), Browser support ; readmes de `ds-field`, `ds-range`, `ds-thumb`, `ds-scroller` et `ds-sortable` (Limits), `ds-grid`, `ds-toaster`).
 - **Critères d'acceptation** :
   - Une section courte du README les liste, avec un lien vers chaque readme et vers ce backlog.
 
 ## Release
 
-### B-117
-
-**Poser le tag `v0.1.0` sur le commit de fusion de la 0.1.0**
-
-- **Catégorie** : release · **Taille** : XS · **Dépend de** : — · **Décision** : oui (action de votre part)
-- **Contexte** : La pull request de la 0.1.0 est fusionnée dans `main` (commit `3d9e2de`, « Release 0.1.0 (#1) »). Les liens de bas de page du CHANGELOG (`[0.1.0]`, `[Unreleased]`) visent le tag `v0.1.0`, qui n'existe pas encore : la session de travail ne peut pousser que sa branche, pas de tag. À faire de votre côté, depuis un clone à jour : `git tag -a v0.1.0 3d9e2de -m "dot-stash 0.1.0"` puis `git push origin v0.1.0` (ou une release GitHub créée sur ce commit avec ce tag).
-- **Critères d'acceptation** :
-  - Le tag `v0.1.0` existe sur `3d9e2de` ; les liens du CHANGELOG fonctionnent.
-
 ### B-121
 
 **Publier sur un registre npm (public ou privé)**
 
-- **Catégorie** : release · **Taille** : S · **Dépend de** : [B-120](#b-120) · **Décision** : oui
-- **Contexte** : Le paquet n'est publié nulle part. Le nom `dot-stash` doit être disponible (ou porté par une portée `@…/dot-stash`).
+- **Catégorie** : release · **Taille** : S · **Dépend de** : — · **Décision** : oui
+- **Contexte** : Le paquet n'est publié sur aucun registre. Depuis la 0.2.0, le workflow de release ([B-120](#b-120)) attache l'archive `dot-stash-<version>.tgz` à la release GitHub de chaque tag, et un projet l'installe par son adresse, une par version (README, Install ; le dépôt étant public, sans `gh release download` : [B-143](#b-143)). Un registre donnerait l'installation par nom et par plage de versions (`npm install dot-stash@^0.3.0`). Le nom `dot-stash` doit être disponible (ou porté par une portée `@…/dot-stash`).
 - **Critères d'acceptation** :
   - Décision (registre, portée, visibilité) ; publication par le workflow de release, avec provenance ; README (Install) à jour.
 
-### B-122
+### B-143
 
-**Ajouter la cible `dist-custom-elements` (imports par composant)**
+**Vérifier l'installation par l'adresse de l'archive, le dépôt étant public, et mettre à jour le README**
 
-- **Catégorie** : release · **Taille** : S · **Dépend de** : — · **Décision** : oui (format des imports)
-- **Contexte** : Le paquet donne le loader paresseux (`dot-stash/loader`) et le build navigateur ; un bundler ne peut pas importer un seul composant pour éliminer les autres. La cible Stencil `dist-custom-elements` produit un module par composant.
+- **Catégorie** : release · **Taille** : XS · **Dépend de** : — · **Décision** : non
+- **Contexte** : Le README (Install, From a release) dit que, tant que le dépôt est privé, GitHub ne sert les fichiers d'une release qu'à une requête authentifiée de l'API : npm reçoit « Not Found » pour l'adresse de l'archive, qu'il faut d'abord télécharger (`gh release download`), puis installer comme fichier. L'installation depuis l'adresse réelle de l'archive restait à faire par le propriétaire ([B-120](#b-120)). Le dépôt est désormais public : le 15 décembre 2026, l'adresse de `dot-stash-0.3.0.tgz` se télécharge sans authentification.
 - **Critères d'acceptation** :
-  - `stencil.config.ts` a la cible ; `exports` donne `dot-stash/components/<tag>` (à décider) avec ses types.
-  - Le build et les tests restent verts ; la taille du paquet est notée.
+  - Dans un projet vierge, `npm install https://github.com/jezoock/dot-stash/releases/download/v0.3.0/dot-stash-0.3.0.tgz` installe le paquet (import du loader, feuille du thème, types).
+  - Le README (Install, From a release) donne cette adresse comme la voie normale ; la voie `gh release download` reste, au plus, pour un dépôt privé.
 
-### B-123
+### B-144
 
-**Tester les imports par composant dans un projet consommateur**
+**Vérifier les options de `dist-custom-elements` dans la documentation de Stencil**
 
-- **Catégorie** : release · **Taille** : S · **Dépend de** : [B-122](#b-122) · **Décision** : non
-- **Contexte** : Suite de la cible `dist-custom-elements`.
+- **Catégorie** : release · **Taille** : XS · **Dépend de** : — · **Décision** : non
+- **Contexte** : La cible `dist-custom-elements` de la 0.3.0 (`stencil.config.ts`, pull request #6) fixe `customElementsExportBehavior: 'default'`, `externalRuntime: true`, `generateTypeDeclarations: true` et `dir: 'dist/components'`. La documentation de Stencil n'était pas joignable depuis la session de travail : ces choix viennent des types et du code de `@stencil/core` 4.45.2 et de builds de la sortie, à comparer à la documentation (description de la pull request).
 - **Critères d'acceptation** :
-  - Dans un projet vierge (chemin local), un import par composant enregistre ce composant seul ; vérifié dans Chromium et avec `tsc`.
-  - README (From the package) à jour.
+  - Chaque option est comparée à la documentation de Stencil 4 (valeur par défaut, effet) ; un écart est corrigé, ou justifié dans les commentaires de `stencil.config.ts`.
+  - `npm run check:package` reste vert ; un changement de la sortie est noté au CHANGELOG ([Unreleased]).
+
+### B-145
+
+**Vérifier le chargeur paresseux avec le serveur de développement de Vite**
+
+- **Catégorie** : release · **Taille** : XS · **Dépend de** : — · **Décision** : non
+- **Contexte** : Le README (The lazy loader) dit que `dot-stash/loader` fonctionne avec le serveur de développement de Vite, mais pas après `vite build` (les fichiers `ds-*.entry.js` ne sont ni regroupés ni copiés), et son tableau From the package le propose pour une application servie par le serveur de développement de Vite. La pull request #6 a reproduit l'échec de `vite build`, pas le fonctionnement en développement : cette affirmation vient de l'énoncé de la tâche, sans serveur de développement lancé.
+- **Critères d'acceptation** :
+  - Dans un projet Vite qui installe l'archive, `defineCustomElements()` de `dot-stash/loader` rend les composants sous le serveur de développement (`vite`), dans Chromium, sans requête en échec ; ou l'échec est constaté.
+  - Le README (The lazy loader, tableau de From the package) est confirmé ou corrigé.
 
 ## Sécurité et hors dépôt
 
@@ -1271,7 +1273,7 @@ Critères d'acceptation communs :
 **Préparer la migration vers Stencil 5**
 
 - **Catégorie** : idée · **Taille** : M · **Dépend de** : — · **Décision** : non
-- **Contexte** : Stencil 5 retire son exécuteur de tests intégré (déjà remplacé par Vitest) et peut changer le runtime des composants en DOM léger (emplacements, `formAssociated`).
+- **Contexte** : Stencil 5 retire son exécuteur de tests intégré (déjà remplacé par Vitest) et peut changer le runtime des composants en DOM léger (emplacements, `formAssociated`). Depuis la 0.3.0, `@stencil/core` est aussi un pair facultatif du paquet (`^4.45.2`, pour les éléments de `dot-stash/components`, qui importent son runtime), et une bibliothèque Stencil qui importe un module du paquet compile ses composants avec son propre runtime (README, From another Stencil library) : la migration touche aussi ce pair et ces bibliothèques.
 - **Critères d'acceptation** :
   - Liste des changements de Stencil 5 qui touchent la bibliothèque, essai sur une branche, tâches créées pour chaque écart.
 
@@ -1281,17 +1283,29 @@ Critères d'acceptation communs :
 
 **Relire et fusionner la pull request de la 0.1.0 dans `main`** — terminée le 10 novembre 2026 : pull request #1 fusionnée (commit `3d9e2de`, « Release 0.1.0 (#1) »), CI verte.
 
+### B-117
+
+**Poser le tag `v0.1.0` sur le commit de fusion de la 0.1.0** — terminée le 11 novembre 2026, par le propriétaire : le tag annoté `v0.1.0` (« dot-stash 0.1.0 ») est sur `3d9e2de`, le commit de fusion de la pull request #1, et le lien `[0.1.0]` du CHANGELOG mène à sa page. Posé avant le workflow de release ([B-120](#b-120)), il n'a pas d'archive ; `v0.2.0` et `v0.3.0` ont la leur.
+
 ### B-118
 
 **Retirer du README la mention de la branche de la 0.1.0** — terminée le 10 novembre 2026 : la section Install du README ne renvoie plus à la branche de travail ; le code se prend sur `main`.
 
 ### B-119
 
-**Installer depuis git : script `prepare` ou fichiers construits attachés à une release** — terminée le 11 novembre 2026, sur la branche `mire/ds-01-release` (pull request à relire) : décision, l'archive construite attachée à une release GitHub, sans script `prepare` (il imposerait Node 22 et toutes les devDependencies au projet consommateur, et un build à chaque installation). Notée dans le README (Install : From a release, From the repository) ; une dépendance git reste refusée, avec la raison. Tant que le dépôt est privé, l'adresse de l'archive ne s'installe pas directement par npm (GitHub ne sert les fichiers d'une release privée qu'à une requête authentifiée de l'API) : le README donne la voie `gh release download`, puis l'installation du fichier.
+**Installer depuis git : script `prepare` ou fichiers construits attachés à une release** — terminée le 11 novembre 2026, version 0.2.0 (pull request #4) : décision, l'archive construite attachée à une release GitHub, sans script `prepare` (il imposerait Node 22 et toutes les devDependencies au projet consommateur, et un build à chaque installation). Notée dans le README (Install : From a release, From the repository) ; une dépendance git reste refusée, avec la raison. Tant que le dépôt est privé, l'adresse de l'archive ne s'installe pas directement par npm (GitHub ne sert les fichiers d'une release privée qu'à une requête authentifiée de l'API) : le README donne la voie `gh release download`, puis l'installation du fichier. Le dépôt est désormais public : [B-143](#b-143).
 
 ### B-120
 
-**Workflow de release : tag → build → archive attachée à une release GitHub** — terminée le 11 novembre 2026, sur la branche `mire/ds-01-release` (pull request à relire) : `.github/workflows/release.yml`, sur un tag `v*` poussé ou une release publiée, avec la seule permission `contents: write`. Il vérifie que le tag est `v<version de package.json>` et que le CHANGELOG a la section de la version (`scripts/release-notes.mjs`), lance `npm ci`, `npm run build:all`, `npm test`, `npm pack`, installe l'archive par son adresse dans un projet vierge (`scripts/check-package.mjs` : points d'entrée `import` et `require`, feuille du thème, types), puis crée la release avec l'archive `dot-stash-<version>.tgz` et l'extrait du CHANGELOG (liens relatifs rendus absolus), ou ajoute l'archive à la release existante. La CI lance la même vérification de l'archive (`npm run check:package`) à chaque push ; test unitaire `components/release.spec.ts`. Reste à faire par le propriétaire : la première release (version et section du CHANGELOG dans une pull request, puis le tag, README : Releasing) et l'installation depuis l'adresse réelle de l'archive ; `v0.1.0`, posé avant le workflow, n'a pas d'archive.
+**Workflow de release : tag → build → archive attachée à une release GitHub** — terminée le 11 novembre 2026, version 0.2.0 (pull request #4) : `.github/workflows/release.yml`, sur un tag `v*` poussé ou une release publiée, avec la seule permission `contents: write`. Il vérifie que le tag est `v<version de package.json>` et que le CHANGELOG a la section de la version (`scripts/release-notes.mjs`), lance `npm ci`, `npm run build:all`, `npm test`, `npm pack`, installe l'archive par son adresse dans un projet vierge (`scripts/check-package.mjs` : points d'entrée `import` et `require`, feuille du thème, types), puis crée la release avec l'archive `dot-stash-<version>.tgz` et l'extrait du CHANGELOG (liens relatifs rendus absolus), ou ajoute l'archive à la release existante. La CI lance la même vérification de l'archive (`npm run check:package`) à chaque push ; test unitaire `components/release.spec.ts`. Depuis la 0.3.0 (pull request #6), le workflow installe aussi Chromium pour `npm run check:package`. La première release avec son archive est la 0.2.0 (`dot-stash-0.2.0.tgz`, tag `v0.2.0` posé par le propriétaire après la pull request #5), puis la 0.3.0 (`dot-stash-0.3.0.tgz`) ; `v0.1.0`, posé avant le workflow, n'a pas d'archive. L'installation depuis l'adresse réelle de l'archive reste à vérifier : [B-143](#b-143).
+
+### B-122
+
+**Ajouter la cible `dist-custom-elements` (imports par composant)** — terminée le 1er décembre 2026, version 0.3.0 (pull request #6) : la cible `dist-custom-elements` de `stencil.config.ts` écrit `dist/components/`, un module par composant, avec sa déclaration, qui exporte sa classe et `defineCustomElement()` sans rien enregistrer à l'import (`customElementsExportBehavior: 'default'`) et laisse `@stencil/core` en import (`externalRuntime`) ; les `exports` de `package.json` donnent `dot-stash/components` et `dot-stash/components/<tag>.js` avec leurs types, et `@stencil/core` (`^4.45.2`) devient un pair facultatif du paquet. README (From the package : le chargeur paresseux, les éléments avec un bundler, depuis une autre bibliothèque Stencil ; le piège du chargeur avec `vite build`), entrée du CHANGELOG. La taille du paquet n'a pas été notée par la pull request : l'archive de la release passe de 633 ko (`dot-stash-0.2.0.tgz`) à 692 ko (`dot-stash-0.3.0.tgz`). Reste à comparer les options à la documentation de Stencil : [B-144](#b-144).
+
+### B-123
+
+**Tester les imports par composant dans un projet consommateur** — terminée le 1er décembre 2026, version 0.3.0 (pull request #6) : `npm run check:package` installe l'archive par son adresse dans un projet vierge, y vérifie `dot-stash/components` et, pour chaque balise, son module et sa déclaration, compile avec `tsc` (résolution `bundler`) un module qui importe `ds-trigger` et `ds-range`, puis construit un projet Vite (build de production) qui définit `ds-trigger`, `ds-range`, `ds-panel-group` et `ds-panel`, et l'ouvre dans Chromium : les composants s'hydratent, `ds-modal`, que le projet n'importe pas, n'est pas défini, et aucune requête n'échoue. La CI et le workflow de release la lancent. README (From the package : Custom elements, with a bundler ; From another Stencil library).
 
 ### B-124
 
@@ -1311,20 +1325,20 @@ Critères d'acceptation communs :
 
 ### B-138
 
-**ds-range : une jauge sur un `<input type="range">` natif** — terminée le 11 novembre 2026, sur la branche `mire/composants-generiques` (pull request à relire) : `components/core/range/`, le skin `scss/themes/default/components/_range.scss`. L'input natif garde son rôle, son nom, son clavier et son formulaire ; le composant dessine la piste remplie jusqu'à la valeur (`--ds-range-fill`, posée par le composant) et, en option, jusqu'à `buffer` (`--ds-range-buffer`) ; il suit les événements, les attributs, un `fieldset` désactivé et la réinitialisation du formulaire, et `refresh()` après une valeur posée par un script ; `aria-valuetext` par gabarit traduisible (`labels.valueText`) ou par fonction (`formatter`). Tests unitaires et navigateur, readme, entrée du CHANGELOG. Reste à vérifier à la main : la lecture de `aria-valuetext` aux lecteurs d'écran (le protocole de Chromium ne la donne pas), Firefox et Safari (pseudo-éléments du curseur).
+**ds-range : une jauge sur un `<input type="range">` natif** — terminée le 11 novembre 2026, version 0.2.0 (pull request #3) : `components/core/range/`, le skin `scss/themes/default/components/_range.scss`. L'input natif garde son rôle, son nom, son clavier et son formulaire ; le composant dessine la piste remplie jusqu'à la valeur (`--ds-range-fill`, posée par le composant) et, en option, jusqu'à `buffer` (`--ds-range-buffer`) ; il suit les événements, les attributs, un `fieldset` désactivé et la réinitialisation du formulaire, et `refresh()` après une valeur posée par un script ; `aria-valuetext` par gabarit traduisible (`labels.valueText`) ou par fonction (`formatter`). Tests unitaires et navigateur, readme, entrée du CHANGELOG. Reste à vérifier à la main : la lecture de `aria-valuetext` aux lecteurs d'écran (le protocole de Chromium ne la donne pas), Firefox et Safari (pseudo-éléments du curseur) ; voir les passes des formulaires (B-005 à B-009) et le tri des formulaires ([B-040](#b-040), [B-046](#b-046)).
 
 ### B-139
 
-**ds-thumb : une vignette à proportions fixes, avec un carton de remplacement** — terminée le 11 novembre 2026, sur la branche `mire/composants-generiques` (pull request à relire) : `components/core/thumb/`, le skin `scss/themes/default/components/_thumb.scss`. Image recadrée aux proportions de `ratio`, chargée en différé (`loading="lazy"`, `decoding="async"`), classes d'état `--loading`, `--loaded`, `--error` ; sans source ou en échec, les initiales de `label` sur une teinte tirée du texte (`--ds-thumb-hue`), saturation et luminosité du thème (contraste de 4,5:1 au moins sur toutes les teintes) ; nom par `alt` (sinon `label`), ou `decorative`. Tests unitaires et navigateur, readme, entrée du CHANGELOG. Reste à vérifier à la main : lecteurs d'écran, Firefox et Safari (unités `cqmin`).
+**ds-thumb : une vignette à proportions fixes, avec un carton de remplacement** — terminée le 11 novembre 2026, version 0.2.0 (pull request #3) : `components/core/thumb/`, le skin `scss/themes/default/components/_thumb.scss`. Image recadrée aux proportions de `ratio`, chargée en différé (`loading="lazy"`, `decoding="async"`), classes d'état `--loading`, `--loaded`, `--error` ; sans source ou en échec, les initiales de `label` sur une teinte tirée du texte (`--ds-thumb-hue`), saturation et luminosité du thème (contraste de 4,5:1 au moins sur toutes les teintes) ; nom par `alt` (sinon `label`), ou `decorative`. Tests unitaires et navigateur, readme, entrée du CHANGELOG. Reste à vérifier à la main : lecteurs d'écran, Firefox et Safari (unités `cqmin`) ; voir les passes de la divulgation (B-015 à B-019) et le tri des points de rupture ([B-043](#b-043), [B-049](#b-049)).
 
 ### B-140
 
-**ds-scroller : une rangée défilante qui suit le focus, sans rendre inerte** — terminée le 11 novembre 2026, sur la branche `mire/composants-generiques` (pull request à relire) : `components/core/scroller/`, le skin `scss/themes/default/components/_scroller.scss`. Défilement natif, horizontal ou vertical ; l'élément focalisé est gardé visible, au plus près, à `--ds-scroller-focus-margin` des bords (le `scroll-padding` du viewport), à partir de la position d'avant le défilement de Chromium (qui centre l'élément avant `focusin`) ; `snap` en option ; aucun élément rendu inerte ni masqué ; boutons précédent et suivant facultatifs (`controls`, `labels`), d'une page, masqués aux extrémités ; classes `--overflowing`, `--at-start`, `--at-end` ; région nommée par `label`. Tests unitaires et navigateur, readme, entrée du CHANGELOG. Reste à vérifier à la main : la navigation à la manette dans Mire, lecteurs d'écran, Firefox et Safari (leur défilement d'un élément focalisé diffère de celui de Chromium).
+**ds-scroller : une rangée défilante qui suit le focus, sans rendre inerte** — terminée le 11 novembre 2026, version 0.2.0 (pull request #3) : `components/core/scroller/`, le skin `scss/themes/default/components/_scroller.scss`. Défilement natif, horizontal ou vertical ; l'élément focalisé est gardé visible, au plus près, à `--ds-scroller-focus-margin` des bords (le `scroll-padding` du viewport), à partir de la position d'avant le défilement de Chromium (qui centre l'élément avant `focusin`) ; `snap` en option ; aucun élément rendu inerte ni masqué ; boutons précédent et suivant facultatifs (`controls`, `labels`), d'une page, masqués aux extrémités ; classes `--overflowing`, `--at-start`, `--at-end` ; région nommée par `label`. Tests unitaires et navigateur, readme, entrée du CHANGELOG. Reste à vérifier à la main : la navigation à la manette dans Mire, lecteurs d'écran, Firefox et Safari (leur défilement d'un élément focalisé diffère de celui de Chromium) ; voir les passes de la divulgation (B-015 à B-019) et le tri du focus ([B-042](#b-042), [B-048](#b-048)).
 
 ### B-141
 
-**ds-sortable : une liste ordonnable au clavier, annoncée** — terminée le 11 novembre 2026, sur la branche `mire/composants-generiques` (pull request à relire) : `components/core/sortable/`, le skin `scss/themes/default/components/_sortable.scss`. Enfants identifiés par `data-key` ; saisir (Espace ou Entrée), déplacer (flèches, Début, Fin), déposer (Espace, Entrée ou Tab), annuler (Échap) ; boutons « avant » et « après » en option (`buttons`) ; le focus reste sur l'élément déplacé (les autres bougent autour) ; chaque étape annoncée par une région live polie, gabarits traduisibles (`labels`) ; événement `orderChange` avec les clés dans le nouvel ordre ; un `element.click()` (le bouton A de la manette) saisit et dépose. Pas de glisser-déposer à la souris (les boutons en tiennent lieu). Tests unitaires et navigateur, readme, entrée du CHANGELOG. Reste à vérifier à la main : lecteurs d'écran (les annonces, le nom et la description des éléments), la manette dans Mire, Firefox et Safari.
+**ds-sortable : une liste ordonnable au clavier, annoncée** — terminée le 11 novembre 2026, version 0.2.0 (pull request #3) : `components/core/sortable/`, le skin `scss/themes/default/components/_sortable.scss`. Enfants identifiés par `data-key` ; saisir (Espace ou Entrée), déplacer (flèches, Début, Fin), déposer (Espace, Entrée ou Tab), annuler (Échap) ; boutons « avant » et « après » en option (`buttons`) ; le focus reste sur l'élément déplacé (les autres bougent autour) ; chaque étape annoncée par une région live polie, gabarits traduisibles (`labels`) ; événement `orderChange` avec les clés dans le nouvel ordre ; un `element.click()` (le bouton A de la manette) saisit et dépose. Pas de glisser-déposer à la souris (les boutons en tiennent lieu). Tests unitaires et navigateur, readme, entrée du CHANGELOG. Reste à vérifier à la main : lecteurs d'écran (les annonces, le nom et la description des éléments), la manette dans Mire, Firefox et Safari ; voir les passes des formulaires (B-005 à B-009) et le tri du focus ([B-042](#b-042), [B-048](#b-048)).
 
 ### B-142
 
-**Moteur SCSS dans le paquet : construire un thème depuis l'archive installée** — terminée le 12 novembre 2026, sur la branche `mire/ds-02-scss` (pull request à relire ; tâche DS-02 du plan de Mire) : `scss/` dans les `files` de `package.json` (le moteur, ses icônes et leur licence, le thème `default`), et `./scss/*` dans ses `exports`. Un projet qui installe l'archive écrit `@use 'pkg:dot-stash/scss/engine' as ds;` avec l'importeur de paquets Node de Sass (`sass --pkg-importer=node`, `NodePackageImporter`), ou `@use 'dot-stash/scss/engine' as ds;` avec `node_modules` en chemin de chargement ; un thème copié de `scss/themes/default/` fait suivre `pkg:dot-stash/scss/engine` dans son `_tokens.scss`. `scripts/check-package.mjs` compile, avec le `sass` du dépôt et dans le projet qui installe l'archive, deux feuilles : le moteur configuré par un chemin de chargement, puis le moteur configuré et le thème `default` par `pkg:` (sans avertissement, tous les fichiers chargés depuis le paquet installé). README (Creating a theme : From the installed package ; Build output ; Tooling), entrée du CHANGELOG.
+**Moteur SCSS dans le paquet : construire un thème depuis l'archive installée** — terminée le 12 novembre 2026, version 0.2.0 (pull request #5 ; tâche DS-02 du plan de Mire) : `scss/` dans les `files` de `package.json` (le moteur, ses icônes et leur licence, le thème `default`), et `./scss/*` dans ses `exports`. Un projet qui installe l'archive écrit `@use 'pkg:dot-stash/scss/engine' as ds;` avec l'importeur de paquets Node de Sass (`sass --pkg-importer=node`, `NodePackageImporter`), ou `@use 'dot-stash/scss/engine' as ds;` avec `node_modules` en chemin de chargement ; un thème copié de `scss/themes/default/` fait suivre `pkg:dot-stash/scss/engine` dans son `_tokens.scss`. `scripts/check-package.mjs` compile, avec le `sass` du dépôt et dans le projet qui installe l'archive, deux feuilles : le moteur configuré par un chemin de chargement, puis le moteur configuré et le thème `default` par `pkg:` (sans avertissement, tous les fichiers chargés depuis le paquet installé). README (Creating a theme : From the installed package ; Build output ; Tooling), entrée du CHANGELOG.
