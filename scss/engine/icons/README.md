@@ -152,6 +152,7 @@ The names are those of the former icon font of the library, each mapped to the i
 | `unlink`             | `unlink`               |                                 | added: a text editing icon (0.4.0)                                      |
 | `undo`               | `undo-2`               |                                 | added: a text editing icon (0.4.0)                                      |
 | `redo`               | `redo-2`               |                                 | added: a text editing icon (0.4.0)                                      |
+| `image`              | `image`                |                                 | added: a text editing icon (0.4.0)                                      |
 | `horizontal-rule`    | `minus`                |                                 | added: a text editing icon (0.4.0)                                      |
 | `grip`               | `grip-vertical`        |                                 | added: a text editing icon (0.4.0)                                      |
 | `text-type`          | `type`                 |                                 | added: a text editing icon (0.4.0)                                      |
