@@ -416,8 +416,46 @@ describe('Sass stylesheets', () => {
         'attention-alt', 'ticket', 'thumbs-up-alt', 'thumbs-down-alt', 'down', 'up', 'left', 'right', 'sliders', 'trash', 'user-o',
       ];
       // The icons added since, after them: a check in a circle (the success of ds-alert), a spinner (ds-loader), three dots in
-      // a row (the hidden levels of ds-breadcrumb and pages of ds-pagination).
-      const addedIconNames = ['ok-circle', 'spinner', 'ellipsis'];
+      // a row (the hidden levels of ds-breadcrumb and pages of ds-pagination), then the text editing icons of 0.4.0.
+      const addedIconNames = [
+        'ok-circle',
+        'spinner',
+        'ellipsis',
+        'bold',
+        'italic',
+        'underline',
+        'strikethrough',
+        'heading',
+        'heading-1',
+        'heading-2',
+        'heading-3',
+        'list-bullet',
+        'list-ordered',
+        'blockquote',
+        'code',
+        'code-block',
+        'unlink',
+        'undo',
+        'redo',
+        'image',
+        'horizontal-rule',
+        'grip',
+        'text-type',
+        'pilcrow',
+        'indent',
+        'outdent',
+        'align-left',
+        'align-center',
+        'align-right',
+        'align-justify',
+        'clear-format',
+        'subscript',
+        'superscript',
+        'mention',
+        'hash',
+        'screenplay',
+        'source-code',
+      ];
 
       // The types of ds-icon in the default theme (components/_icon.scss).
       // prettier-ignore

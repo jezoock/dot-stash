@@ -8,6 +8,12 @@ The readme of each component (`components/core/<component>/readme.md`) ends its 
 
 The remaining work, split into small tasks (bugs, accessibility checks, browser support, components, theme, tooling, release and the owner actions outside of the repository), is listed in [docs/backlog.md](docs/backlog.md), in French.
 
+## [0.4.0] - 2026-12-16
+
+### Added
+
+- **Text editing icons**: 34 icons of Lucide 1.60.0, for a rich-text editor's toolbar: `bold`, `italic`, `underline`, `strikethrough`, `heading`, `heading-1`, `heading-2`, `heading-3`, `list-bullet`, `list-ordered`, `blockquote`, `code`, `code-block`, `unlink`, `undo`, `redo`, `image`, `horizontal-rule`, `grip`, `text-type`, `pilcrow`, `indent`, `outdent`, `align-left`, `align-center`, `align-right`, `align-justify`, `clear-format`, `subscript`, `superscript`, `mention`, `hash`, `screenplay`, `source-code`. Each one is a name of the icon set (`icons` of `scss/engine/icons/icons.json`), drawn with `@include ds-icon(<name>)`. `link` was already in the set and keeps its name, and `image` and `horizontal-rule` use the images of `picture` and `minus`. The stylesheets write an icon only when a skin draws it, so the ones a theme does not use cost nothing.
+
 ## [0.3.0] - 2026-12-01
 
 ### Added
@@ -165,7 +171,8 @@ Bugs of the original code, fixed in this release (the component readmes give the
 - The hard-coded keys and tokens of the original code are removed: a key of a map service, the webservice key of a shop, the key of a rich-text editor service, and an admin token and the name of an admin folder. The git history was purged of their values (they read `***REMOVED***`), but they were public before: rotate them, rename the admin folder, and check that no clone or fork of the former history remains (owner actions, outside of the repository).
 - No runtime dependency and no external service: the library loads nothing from a third-party host (the icons are in the stylesheets, no font file, no CDN, no service worker that would load Workbox from a CDN).
 
-[Unreleased]: https://github.com/jezoock/dot-stash/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/jezoock/dot-stash/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/jezoock/dot-stash/releases/tag/v0.4.0
 [0.3.0]: https://github.com/jezoock/dot-stash/releases/tag/v0.3.0
 [0.2.0]: https://github.com/jezoock/dot-stash/releases/tag/v0.2.0
 [0.1.0]: https://github.com/jezoock/dot-stash/releases/tag/v0.1.0

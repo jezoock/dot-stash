@@ -136,3 +136,37 @@ The names are those of the former icon font of the library, each mapped to the i
 | `ok-circle`          | `circle-check`         |                                 | added: a check in a circle (a success, `ds-alert`)                      |
 | `spinner`            | `loader-circle`        |                                 | added: an open circle, which turns (a loading indicator, `ds-loader`)   |
 | `ellipsis`           | `ellipsis`             |                                 | added: three dots in a row (`ds-breadcrumb`, `ds-pagination`)           |
+| `bold`               | `bold`                 |                                 | added: a text editing icon (0.4.0)                                      |
+| `italic`             | `italic`               |                                 | added: a text editing icon (0.4.0)                                      |
+| `underline`          | `underline`            |                                 | added: a text editing icon (0.4.0)                                      |
+| `strikethrough`      | `strikethrough`        |                                 | added: a text editing icon (0.4.0)                                      |
+| `heading`            | `heading`              |                                 | added: a text editing icon (0.4.0)                                      |
+| `heading-1`          | `heading-1`            |                                 | added: a text editing icon (0.4.0)                                      |
+| `heading-2`          | `heading-2`            |                                 | added: a text editing icon (0.4.0)                                      |
+| `heading-3`          | `heading-3`            |                                 | added: a text editing icon (0.4.0)                                      |
+| `list-bullet`        | `list`                 |                                 | added: a text editing icon (0.4.0)                                      |
+| `list-ordered`       | `list-ordered`         |                                 | added: a text editing icon (0.4.0)                                      |
+| `blockquote`         | `text-quote`           |                                 | added: a text editing icon (0.4.0)                                      |
+| `code`               | `code`                 |                                 | added: a text editing icon (0.4.0)                                      |
+| `code-block`         | `square-code`          |                                 | added: a text editing icon (0.4.0)                                      |
+| `unlink`             | `unlink`               |                                 | added: a text editing icon (0.4.0)                                      |
+| `undo`               | `undo-2`               |                                 | added: a text editing icon (0.4.0)                                      |
+| `redo`               | `redo-2`               |                                 | added: a text editing icon (0.4.0)                                      |
+| `image`              | `image`                |                                 | added: a text editing icon (0.4.0)                                      |
+| `horizontal-rule`    | `minus`                |                                 | added: a text editing icon (0.4.0)                                      |
+| `grip`               | `grip-vertical`        |                                 | added: a text editing icon (0.4.0)                                      |
+| `text-type`          | `type`                 |                                 | added: a text editing icon (0.4.0)                                      |
+| `pilcrow`            | `pilcrow`              |                                 | added: a text editing icon (0.4.0)                                      |
+| `indent`             | `list-indent-increase` |                                 | added: a text editing icon (0.4.0)                                      |
+| `outdent`            | `list-indent-decrease` |                                 | added: a text editing icon (0.4.0)                                      |
+| `align-left`         | `text-align-start`     |                                 | added: a text editing icon (0.4.0)                                      |
+| `align-center`       | `text-align-center`    |                                 | added: a text editing icon (0.4.0)                                      |
+| `align-right`        | `text-align-end`       |                                 | added: a text editing icon (0.4.0)                                      |
+| `align-justify`      | `text-align-justify`   |                                 | added: a text editing icon (0.4.0)                                      |
+| `clear-format`       | `remove-formatting`    |                                 | added: a text editing icon (0.4.0)                                      |
+| `subscript`          | `subscript`            |                                 | added: a text editing icon (0.4.0)                                      |
+| `superscript`        | `superscript`          |                                 | added: a text editing icon (0.4.0)                                      |
+| `mention`            | `at-sign`              |                                 | added: a text editing icon (0.4.0)                                      |
+| `hash`               | `hash`                 |                                 | added: a text editing icon (0.4.0)                                      |
+| `screenplay`         | `clapperboard`         |                                 | added: a text editing icon (0.4.0)                                      |
+| `source-code`        | `file-code`            |                                 | added: a text editing icon (0.4.0)                                      |
