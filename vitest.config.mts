@@ -14,6 +14,36 @@ const emulateMedia: BrowserCommand<[Parameters<import('playwright').Page['emulat
 const compileScss: BrowserCommand<[source: string]> = (_context, source) =>
   sass.compileString(source, { loadPaths: [fileURLToPath(new URL('./scss', import.meta.url))], style: 'expanded' }).css;
 
+/** A point of the page of the tests (its iframe) in the coordinates of the page of the browser. */
+const toPagePoint = async ({ frame }: Parameters<BrowserCommand<[]>>[0], x: number, y: number) => {
+  const iframe = await (await frame()).frameElement();
+  const box = await iframe.boundingBox();
+  const scale = box.width / (await iframe.evaluate(element => (element as HTMLElement).offsetWidth));
+  return { x: box.x + x * scale, y: box.y + y * scale };
+};
+
+/** The mouse of Playwright, step by step (test/helpers/browser.ts: mouse), for what a single click or drag does not tell. */
+const mouse: BrowserCommand<[action: 'move' | 'down' | 'up', x?: number, y?: number]> = async (context, action, x, y) => {
+  if (action === 'move') {
+    const point = await toPagePoint(context, x, y);
+    await context.page.mouse.move(point.x, point.y, { steps: 4 });
+  } else {
+    await context.page.mouse[action]();
+  }
+};
+
+/** The session of the touches of each page: the moves and the lift of a finger belong to the session that put it down. */
+const touchSessions = new WeakMap<object, Promise<import('playwright').CDPSession>>();
+
+/** A finger on the screen (Chrome DevTools Protocol: test/helpers/browser.ts: touch). */
+const touch: BrowserCommand<[type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number, y?: number]> = async (context, type, x, y) => {
+  if (!touchSessions.has(context.page)) {
+    touchSessions.set(context.page, context.page.context().newCDPSession(context.page));
+  }
+  const session = await touchSessions.get(context.page);
+  await session.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [await toPagePoint(context, x, y)] });
+};
+
 /** A node of the accessibility tree of Chromium, as the browser tests read it (test/helpers/browser.ts: accessibleNode()). */
 export interface AccessibleNode {
   role: string;
@@ -112,7 +142,7 @@ export default defineVitestConfig({
             provider: playwright({ launchOptions: { executablePath: process.env.CHROMIUM_PATH || undefined }, actionTimeout: 5000 }),
             instances: [{ browser: 'chromium' }],
             viewport: { width: 1280, height: 800 },
-            commands: { emulateMedia, compileScss, accessibleNode },
+            commands: { emulateMedia, compileScss, accessibleNode, mouse, touch },
             // No screenshot files in the repository: the error and the DOM say what failed.
             screenshotFailures: false,
           },

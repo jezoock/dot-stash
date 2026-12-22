@@ -8,6 +8,12 @@ The readme of each component (`components/core/<component>/readme.md`) ends its 
 
 The remaining work, split into small tasks (bugs, accessibility checks, browser support, components, theme, tooling, release and the owner actions outside of the repository), is listed in [docs/backlog.md](docs/backlog.md), in French.
 
+## [0.5.0] - 2026-12-22
+
+### Added
+
+- **`ds-tree`**: a tree view of any hierarchy (WAI-ARIA tree view pattern), from data: `items`, an array or a JSON string of nodes (`key`, `label`, `icon`, `badges`, `children`, `expandable`, `disabled`), which the component shows and never changes. `expanded` and `selected` (mutable, followed by key with the focus when `items` changes), `multiple`, `label`, `labels`, `renamable`, `movable`, `mods`; the events `selectedChange`, `itemActivate`, `expandChange` (the moment to load the children of an `expandable` node), `itemRename`, `itemMove` and `itemContextMenu`; the methods `expandAll()`, `collapseAll()`, `reveal()`, `setFocus()` and `startRename()`. One Tab stop, the keys of the pattern (right to left too), typed characters without case nor accents, several nodes selected with Shift and Control; renaming in place (F2); moving by dragging with pointer events (mouse, pen, or a long press with a finger; drop line or outline, expansion on hover, scrolling near the edges, Escape) or with Control+X and Control+V, each step told by a polite live region. A skin in the `default` theme (`scss/themes/default/components/_tree.scss`), with its custom properties (`--ds-tree-indent`, `--ds-tree-row-height`, `--ds-tree-drop-color`…); `dist/css/default.css` grows from about 83 KB to 87 KB (12 KB gzipped). See its [readme](components/core/tree/readme.md).
+
 ## [0.4.0] - 2026-12-16
 
 ### Added
@@ -171,7 +177,8 @@ Bugs of the original code, fixed in this release (the component readmes give the
 - The hard-coded keys and tokens of the original code are removed: a key of a map service, the webservice key of a shop, the key of a rich-text editor service, and an admin token and the name of an admin folder. The git history was purged of their values (they read `***REMOVED***`), but they were public before: rotate them, rename the admin folder, and check that no clone or fork of the former history remains (owner actions, outside of the repository).
 - No runtime dependency and no external service: the library loads nothing from a third-party host (the icons are in the stylesheets, no font file, no CDN, no service worker that would load Workbox from a CDN).
 
-[Unreleased]: https://github.com/jezoock/dot-stash/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/jezoock/dot-stash/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/jezoock/dot-stash/releases/tag/v0.5.0
 [0.4.0]: https://github.com/jezoock/dot-stash/releases/tag/v0.4.0
 [0.3.0]: https://github.com/jezoock/dot-stash/releases/tag/v0.3.0
 [0.2.0]: https://github.com/jezoock/dot-stash/releases/tag/v0.2.0

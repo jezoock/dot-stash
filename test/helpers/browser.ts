@@ -11,6 +11,10 @@ declare module 'vitest/browser' {
     compileScss: (source: string) => Promise<string>;
     /** The node of an element in the accessibility tree of Chromium (CDP), `null` when it is not in the tree. */
     accessibleNode: (selector: string) => Promise<AccessibleNode | null>;
+    /** Moves the mouse to a point of the viewport, or presses or releases its button (vitest.config.mts). */
+    mouse: (action: 'move' | 'down' | 'up', x?: number, y?: number) => Promise<void>;
+    /** Puts a finger on a point of the viewport, moves it, or lifts it (vitest.config.mts). */
+    touch: (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number, y?: number) => Promise<void>;
   }
 }
 
@@ -20,6 +24,20 @@ declare module 'vitest/browser' {
  * `required`, `disabled`, `pressed`…). `null` when the element is not in the tree.
  */
 export const accessibleNode = (selector: string) => commands.accessibleNode(selector);
+
+/** The mouse, step by step: move to a point of the viewport, then press or release the button. */
+export const mouse = {
+  move: (x: number, y: number) => commands.mouse('move', x, y),
+  down: () => commands.mouse('down'),
+  up: () => commands.mouse('up'),
+};
+
+/** A finger: down on a point of the viewport, moved, lifted. */
+export const touch = {
+  start: (x: number, y: number) => commands.touch('touchStart', x, y),
+  move: (x: number, y: number) => commands.touch('touchMove', x, y),
+  end: () => commands.touch('touchEnd'),
+};
 
 /** The size of the page of the tests (vitest.config.mts), which each test gets back. */
 export const DEFAULT_VIEWPORT = { width: 1280, height: 800 };

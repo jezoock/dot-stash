@@ -214,7 +214,7 @@ Les cinq premières tâches suggérées : B-128 (Renommer le dossier d'administr
 
 ### Passes au lecteur d'écran
 
-Une passe par groupe de composants et par couple lecteur d'écran et navigateur, sur la page de test (B-004). Contexte commun : les rôles, noms, états et touches sont vérifiés automatiquement dans l'arbre d'accessibilité de Chromium (tests navigateur), jamais avec un lecteur d'écran. Les composants de la 0.2.0 sont rangés dans les groupes les plus proches : `ds-range` et `ds-sortable` avec les formulaires, `ds-scroller` et `ds-thumb` (les vignettes de ses rangées) avec la divulgation, près de `ds-slider` ; leurs points à vérifier sont notés dans [Terminées](#terminées) (B-138 à B-141). Catégorie : accessibilité ; taille : S ; dépend de : [B-004](#b-004) ; décision : oui (passe manuelle, par vous ou un testeur).
+Une passe par groupe de composants et par couple lecteur d'écran et navigateur, sur la page de test (B-004). Contexte commun : les rôles, noms, états et touches sont vérifiés automatiquement dans l'arbre d'accessibilité de Chromium (tests navigateur), jamais avec un lecteur d'écran. Les composants de la 0.2.0 sont rangés dans les groupes les plus proches : `ds-range` et `ds-sortable` avec les formulaires, `ds-tree` (0.5.0) avec la navigation, `ds-scroller` et `ds-thumb` (les vignettes de ses rangées) avec la divulgation, près de `ds-slider` ; leurs points à vérifier sont notés dans [Terminées](#terminées) (B-138 à B-141). Catégorie : accessibilité ; taille : S ; dépend de : [B-004](#b-004) ; décision : oui (passe manuelle, par vous ou un testeur).
 
 Critères d'acceptation communs :
 
@@ -229,11 +229,11 @@ Critères d'acceptation communs :
 | <a id="b-007"></a>B-007 | formulaires (`ds-field`, `ds-toggle`, `ds-toggle-group`, `ds-combo`, `ds-select`, `ds-trigger`, `ds-range`, `ds-sortable`) | VoiceOver + Safari (macOS)    |
 | <a id="b-008"></a>B-008 | formulaires (`ds-field`, `ds-toggle`, `ds-toggle-group`, `ds-combo`, `ds-select`, `ds-trigger`, `ds-range`, `ds-sortable`) | VoiceOver + Safari (iOS)      |
 | <a id="b-009"></a>B-009 | formulaires (`ds-field`, `ds-toggle`, `ds-toggle-group`, `ds-combo`, `ds-select`, `ds-trigger`, `ds-range`, `ds-sortable`) | JAWS + Chrome (si disponible) |
-| <a id="b-010"></a>B-010 | navigation (`ds-nav`, `ds-nav-item`, `ds-breadcrumb`, `ds-pagination`, `ds-back-to-top`)                                   | NVDA + Firefox                |
-| <a id="b-011"></a>B-011 | navigation (`ds-nav`, `ds-nav-item`, `ds-breadcrumb`, `ds-pagination`, `ds-back-to-top`)                                   | NVDA + Chrome                 |
-| <a id="b-012"></a>B-012 | navigation (`ds-nav`, `ds-nav-item`, `ds-breadcrumb`, `ds-pagination`, `ds-back-to-top`)                                   | VoiceOver + Safari (macOS)    |
-| <a id="b-013"></a>B-013 | navigation (`ds-nav`, `ds-nav-item`, `ds-breadcrumb`, `ds-pagination`, `ds-back-to-top`)                                   | VoiceOver + Safari (iOS)      |
-| <a id="b-014"></a>B-014 | navigation (`ds-nav`, `ds-nav-item`, `ds-breadcrumb`, `ds-pagination`, `ds-back-to-top`)                                   | JAWS + Chrome (si disponible) |
+| <a id="b-010"></a>B-010 | navigation (`ds-nav`, `ds-nav-item`, `ds-breadcrumb`, `ds-pagination`, `ds-back-to-top`, `ds-tree`)                        | NVDA + Firefox                |
+| <a id="b-011"></a>B-011 | navigation (`ds-nav`, `ds-nav-item`, `ds-breadcrumb`, `ds-pagination`, `ds-back-to-top`, `ds-tree`)                        | NVDA + Chrome                 |
+| <a id="b-012"></a>B-012 | navigation (`ds-nav`, `ds-nav-item`, `ds-breadcrumb`, `ds-pagination`, `ds-back-to-top`, `ds-tree`)                        | VoiceOver + Safari (macOS)    |
+| <a id="b-013"></a>B-013 | navigation (`ds-nav`, `ds-nav-item`, `ds-breadcrumb`, `ds-pagination`, `ds-back-to-top`, `ds-tree`)                        | VoiceOver + Safari (iOS)      |
+| <a id="b-014"></a>B-014 | navigation (`ds-nav`, `ds-nav-item`, `ds-breadcrumb`, `ds-pagination`, `ds-back-to-top`, `ds-tree`)                        | JAWS + Chrome (si disponible) |
 | <a id="b-015"></a>B-015 | divulgation (`ds-panel-group`, `ds-panel` en onglets et en accordéon, `ds-slider`, `ds-scroller`, `ds-thumb`)              | NVDA + Firefox                |
 | <a id="b-016"></a>B-016 | divulgation (`ds-panel-group`, `ds-panel` en onglets et en accordéon, `ds-slider`, `ds-scroller`, `ds-thumb`)              | NVDA + Chrome                 |
 | <a id="b-017"></a>B-017 | divulgation (`ds-panel-group`, `ds-panel` en onglets et en accordéon, `ds-slider`, `ds-scroller`, `ds-thumb`)              | VoiceOver + Safari (macOS)    |
@@ -295,7 +295,7 @@ Critères d'acceptation communs :
 **Audit WCAG 2.2 AA / RGAA 4.1 : navigation**
 
 - **Catégorie** : accessibilité · **Taille** : M · **Dépend de** : [B-004](#b-004) · **Décision** : oui (audit manuel)
-- **Contexte** : Les composants suivent les motifs WAI-ARIA et sont testés dans Chromium (arbre d'accessibilité, clavier), mais aucun audit complet n'a été fait. Groupe : navigation (`ds-nav`, `ds-nav-item`, `ds-breadcrumb`, `ds-pagination`, `ds-back-to-top`).
+- **Contexte** : Les composants suivent les motifs WAI-ARIA et sont testés dans Chromium (arbre d'accessibilité, clavier), mais aucun audit complet n'a été fait. Groupe : navigation (`ds-nav`, `ds-nav-item`, `ds-breadcrumb`, `ds-pagination`, `ds-back-to-top`, `ds-tree`).
 - **Critères d'acceptation** :
   - Chaque critère RGAA applicable est évalué (conforme, non conforme, non applicable) dans une grille jointe au readme des composants du groupe ou dans docs/.
   - Chaque non-conformité devient une tâche de ce backlog (catégorie bug ou accessibilité).

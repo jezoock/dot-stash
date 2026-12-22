@@ -97,6 +97,19 @@ the count does it with a live region of its own.
 | `--ds-badge-radius`     | Corner radius of the badge.                                                           |
 
 
+## Dependencies
+
+### Used by
+
+ - [ds-tree](../tree)
+
+### Graph
+```mermaid
+graph TD;
+  ds-tree --> ds-badge
+  style ds-badge fill:#f9f,stroke:#333,stroke-width:4px
+```
+
 ----------------------------------------------
 
 *Built with [StencilJS](https://stenciljs.com/)*
