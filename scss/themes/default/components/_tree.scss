@@ -69,9 +69,16 @@ ds-tree {
   --ds-icon-color: var(--ds-tree-icon-color);
 }
 
-.ds-tree__input {
+// The rename field: as high as the row, which does not move (the attribute wins over the base style of the fields).
+.ds-tree__input[type='text'] {
+  height: calc(var(--ds-tree-row-height) - 4px);
   padding: 0 ds-spacing(1);
   font: inherit;
+  line-height: 1;
+
+  &:focus-visible {
+    outline-offset: -1px;
+  }
 }
 
 // Selected: in forced colors too, with the colors of the system for a selection.

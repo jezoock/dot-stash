@@ -118,6 +118,8 @@ export class DSTree {
   private isComposing = false;
   private typed = '';
   private typedTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The label of the dragged nodes in the texts. */
+  private dragLabel = '';
   private hoverKey: string | null = null;
   private hoverTimer: ReturnType<typeof setTimeout> | undefined;
   /** After a request of the menu from the keyboard: whether the page cancelled it, so that the `contextmenu` that follows is not another request. */
@@ -161,8 +163,6 @@ export class DSTree {
   @Watch('selected')
   selectedChangeHandler() {
     this.selectedKeys = toKeys(this.selected, 'selected');
-    // No prop or state tells Stencil of a string given twice: render what was parsed.
-    forceUpdate(this.host);
   }
 
   @Watch('multiple')
@@ -516,6 +516,7 @@ export class DSTree {
     if (this.renamingKey !== key) {
       this.finishRename(true, false);
       this.draft = entry.label;
+      this.input = undefined;
       this.isComposing = false;
       this.renamingKey = key;
     }
@@ -534,6 +535,7 @@ export class DSTree {
     const entry = this.model.entries.get(key);
     const label = (this.input?.value ?? this.draft).trim();
     this.renamingKey = null;
+    this.input = undefined;
     this.needsInputFocus = false;
     if (returnFocus) {
       this.focusItem(key, false);
@@ -555,11 +557,12 @@ export class DSTree {
     }
   };
 
+  /** A new field (the node moved to another branch) gets what was typed. The one that goes away is not forgotten: it may go after the new one comes. */
   private inputRef = (element: HTMLInputElement | undefined) => {
     if (element && element !== this.input) {
       element.value = this.draft;
+      this.input = element;
     }
-    this.input = element ?? undefined;
   };
 
   //#endregion
@@ -630,6 +633,7 @@ export class DSTree {
       return false;
     }
     this.markedKeys = [];
+    this.dragLabel = this.labelOf(keys);
     this.dragKeys = keys;
     this.dropTarget = null;
     this.announce(this.getLabels().grabbed, keys);
@@ -706,14 +710,15 @@ export class DSTree {
     if (target) {
       this.commitMove(target.move);
     } else {
-      this.announce(this.getLabels().cancelled, keys);
+      this.announce(this.getLabels().cancelled, keys, { label: this.dragLabel });
     }
   }
 
   private cancelDrag() {
     const keys = this.dragKeys;
     this.endDrag();
-    this.announce(this.getLabels().cancelled, keys);
+    // The nodes may be gone from the tree: their label is the one they had.
+    this.announce(this.getLabels().cancelled, keys, { label: this.dragLabel });
   }
 
   //#endregion
@@ -949,7 +954,7 @@ export class DSTree {
       const badges = Array.isArray(node.badges) ? node.badges : [];
       const drop = this.dropTarget?.key === key ? this.dropTarget.position : undefined;
       // The indent, one column of the chevrons per level.
-      const indent = level > 1 ? `calc(${level - 1} * var(--ds-tree-indent, 1.25rem))` : '0px';
+      const indent = level > 1 ? `calc(${level - 1} * var(--ds-tree-indent, 1.5rem))` : '0px';
 
       return (
         <li
