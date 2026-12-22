@@ -1,0 +1,123 @@
+// The structure of ds-tree: the nodes in nested lists, each a row (chevron, icon, label or rename field, badges) indented
+// by its level; the drop line of a drag. The live region is hidden on the screen and read. The look (the chevron, the
+// colors, the focus and the drop line) is the theme's (components/_tree.scss).
+
+/**
+ * @prop --ds-tree-indent: Indent of each level, and width of the column of the chevrons.
+ * @prop --ds-tree-row-height: Minimum height of a row.
+ * @prop --ds-tree-row-padding: Padding at the start and the end of a row.
+ * @prop --ds-tree-gap: Space between the parts of a row.
+ * @prop --ds-tree-radius: Corner radius of a row.
+ * @prop --ds-tree-hover-background: Background of the row under the pointer.
+ * @prop --ds-tree-selected-background: Background of the row of a selected node.
+ * @prop --ds-tree-selected-color: Text color of the row of a selected node.
+ * @prop --ds-tree-focus-color: Color of the outline of the focused row.
+ * @prop --ds-tree-drop-color: Color of the drop line, and of the outline of the branch a drag goes into.
+ * @prop --ds-tree-drop-background: Background of the branch a drag goes into.
+ * @prop --ds-tree-icon-color: Color of the icons of the nodes.
+ * @prop --ds-tree-toggle-color: Color of the chevrons.
+ * @prop --ds-tree-disabled-color: Text color of a disabled node.
+ */
+
+.ds-tree {
+  display: block;
+
+  &__list,
+  &__group {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__list {
+    position: relative;
+  }
+
+  // Room under the last node to drop at the end of the top level.
+  &.--movable > &__list {
+    padding-bottom: calc(var(--ds-tree-row-height, 1.75rem) / 2);
+  }
+
+  &__row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--ds-tree-gap, 0.25em);
+    min-height: var(--ds-tree-row-height, 1.75rem);
+    padding-inline: var(--ds-tree-row-padding, 0);
+    cursor: default;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  // A long press on a node that moves drags it: no menu of the system for its text.
+  &.--movable &__row {
+    -webkit-touch-callout: none;
+  }
+
+  &__toggle {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: var(--ds-tree-indent, 1.25rem);
+    align-self: stretch;
+  }
+
+  &__icon {
+    flex-shrink: 0;
+  }
+
+  &__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__input {
+    flex: 1;
+    min-width: 0;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  &__badges {
+    display: inline-flex;
+    flex-shrink: 0;
+    gap: var(--ds-tree-gap, 0.25em);
+  }
+
+  // The drop line, over the top or the bottom edge of a row; at the end, under the whole tree.
+  &__drop {
+    position: absolute;
+    inset-inline-end: 0;
+    height: 0;
+    pointer-events: none;
+
+    &.--before {
+      top: -1px;
+    }
+
+    &.--after {
+      bottom: -1px;
+    }
+
+    &.--end {
+      inset-inline-start: 0;
+      bottom: calc(var(--ds-tree-row-height, 1.75rem) / 2 - 1px);
+    }
+  }
+
+  &__status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    border: 0;
+    white-space: nowrap;
+  }
+}

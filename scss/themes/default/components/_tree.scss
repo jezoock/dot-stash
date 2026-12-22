@@ -1,0 +1,144 @@
+@use '../tokens' as *;
+
+// ds-tree: compact rows with a chevron on the branches (turned when expanded, mirrored from right to left), a light
+// background under the pointer and on the selected nodes, the focus outline around the row (not the whole branch), and a
+// line or an outline where a drag goes. The custom properties are documented in components/core/tree/readme.md; the rows
+// and the indent are in the component stylesheet.
+
+ds-tree {
+  --ds-tree-indent: #{ds-spacing(5)};
+  --ds-tree-row-height: #{ds-spacing(6)};
+  --ds-tree-row-padding: #{ds-spacing(1)};
+  --ds-tree-gap: #{ds-spacing(2)};
+  --ds-tree-radius: #{ds-radius(sm)};
+  --ds-tree-hover-background: #{ds-color(gray, lighter)};
+  --ds-tree-selected-background: #{ds-color(primary, light)};
+  --ds-tree-selected-color: #{ds-color(primary, darker)};
+  --ds-tree-focus-color: #{ds-focus(color)};
+  --ds-tree-drop-color: #{ds-color(primary, base)};
+  --ds-tree-drop-background: #{ds-color(primary, light)};
+  --ds-tree-icon-color: #{ds-color(secondary, base)};
+  --ds-tree-toggle-color: #{ds-color(secondary, base)};
+  --ds-tree-disabled-color: #{ds-color(gray, darker)};
+}
+
+.ds-tree__row {
+  border-radius: var(--ds-tree-radius);
+  transition: background-color 0.1s ease;
+
+  &:hover {
+    background-color: var(--ds-tree-hover-background);
+  }
+
+  // The line or the outline says where a drag goes, not the pointer.
+  .ds-tree.--dragging & {
+    cursor: grabbing;
+
+    &:hover {
+      background-color: transparent;
+    }
+  }
+}
+
+.ds-tree__item.--branch > .ds-tree__row > .ds-tree__toggle {
+  color: var(--ds-tree-toggle-color);
+  cursor: pointer;
+
+  &::before {
+    transition: transform 0.15s ease;
+    @include ds-icon(angle-right, $alt: '');
+  }
+
+  // Right to left, a collapsed branch opens towards the left.
+  [dir='rtl'] &::before {
+    transform: scaleX(-1);
+  }
+}
+
+.ds-tree__item.--expanded > .ds-tree__row > .ds-tree__toggle {
+  &::before {
+    transform: rotate(90deg);
+  }
+
+  [dir='rtl'] &::before {
+    transform: rotate(-90deg) scaleX(-1);
+  }
+}
+
+.ds-tree__icon {
+  --ds-icon-color: var(--ds-tree-icon-color);
+}
+
+.ds-tree__input {
+  padding: 0 ds-spacing(1);
+  font: inherit;
+}
+
+// Selected: in forced colors too, with the colors of the system for a selection.
+.ds-tree__item.--selected > .ds-tree__row {
+  background-color: var(--ds-tree-selected-background);
+  color: var(--ds-tree-selected-color);
+
+  .ds-tree__toggle,
+  .ds-tree__icon {
+    --ds-icon-color: currentColor;
+    color: inherit;
+  }
+
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+}
+
+.ds-tree__item.--disabled > .ds-tree__row {
+  color: var(--ds-tree-disabled-color);
+  opacity: 0.6;
+
+  @media (forced-colors: active) {
+    color: GrayText;
+    opacity: 1;
+  }
+}
+
+// Marked to be moved (Control+X).
+.ds-tree__item.--marked > .ds-tree__row {
+  outline: 1px dashed currentColor;
+  outline-offset: -1px;
+  opacity: 0.7;
+}
+
+.ds-tree__item.--dragging > .ds-tree__row {
+  opacity: 0.5;
+}
+
+.ds-tree__row.--drop-inside,
+.ds-tree.--dragging .ds-tree__row.--drop-inside:hover {
+  outline: 2px solid var(--ds-tree-drop-color);
+  outline-offset: -2px;
+  background-color: var(--ds-tree-drop-background);
+}
+
+// A border, not a background: forced colors keep it.
+.ds-tree__drop {
+  border-top: 2px solid var(--ds-tree-drop-color);
+}
+
+// The focus outline around the row: around the node, it would take its whole branch. The one of the node is made
+// invisible, not removed (a transparent one shows in forced colors: there, the color of the background).
+.ds-tree__item:focus-visible {
+  outline-color: transparent;
+  outline-offset: 0;
+
+  @media (forced-colors: active) {
+    outline-color: Canvas;
+  }
+
+  & > .ds-tree__row {
+    @include ds-focus-ring();
+
+    outline-color: var(--ds-tree-focus-color);
+    outline-offset: -2px;
+  }
+}

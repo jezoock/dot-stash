@@ -75,6 +75,19 @@ assistive technologies (`aria-hidden="true"`), the text next to it says what it 
 | `--ds-icon-size`  | Size of the icon (its font size: the icon is a square of 1em). |
 
 
+## Dependencies
+
+### Used by
+
+ - [ds-tree](../tree)
+
+### Graph
+```mermaid
+graph TD;
+  ds-tree --> ds-icon
+  style ds-icon fill:#f9f,stroke:#333,stroke-width:4px
+```
+
 ----------------------------------------------
 
 *Built with [StencilJS](https://stenciljs.com/)*

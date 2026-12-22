@@ -26,6 +26,7 @@ import { DSThumbLoading } from "./core/thumb/thumb.types";
 import { TOASTER_HORIZONTAL_POSITION, TOASTER_VERTICAL_POSITION } from "./core/toaster/toaster-positions.enum";
 import { DSToggleValue } from "./core/toggle/toggle.types";
 import { TooltipPosition } from "./core/tooltip/tooltip-position.enum";
+import { DSTreeExpandChangeDetail, DSTreeItemActivateDetail, DSTreeItemContextMenuDetail, DSTreeItemMoveDetail, DSTreeItemRenameDetail, DSTreeLabels, DSTreeNode, DSTreeSelectedChangeDetail } from "./core/tree/tree.types";
 export { DSAlertLabels, DSAlertLive, DSAlertType } from "./core/alert/alert.types";
 export { DSBadgeType } from "./core/badge/badge.types";
 export { PluralLabel } from "./utils/labels";
@@ -47,6 +48,7 @@ export { DSThumbLoading } from "./core/thumb/thumb.types";
 export { TOASTER_HORIZONTAL_POSITION, TOASTER_VERTICAL_POSITION } from "./core/toaster/toaster-positions.enum";
 export { DSToggleValue } from "./core/toggle/toggle.types";
 export { TooltipPosition } from "./core/tooltip/tooltip-position.enum";
+export { DSTreeExpandChangeDetail, DSTreeItemActivateDetail, DSTreeItemContextMenuDetail, DSTreeItemMoveDetail, DSTreeItemRenameDetail, DSTreeLabels, DSTreeNode, DSTreeSelectedChangeDetail } from "./core/tree/tree.types";
 export namespace Components {
     /**
      * A simple component to load ajax content: on `click` (default) or `load`, it requests the URL of its link
@@ -1538,6 +1540,83 @@ export namespace Components {
         "position": TooltipPosition;
     }
     /**
+     * A tree of nodes the user walks, expands and selects: a table of contents, categories, an organisation chart. The nodes
+     * are data (`items`), which the tree shows and never changes: a rename or a move the user asks for is only an event
+     * (`itemRename`, `itemMove`), and the page gives the tree its new `items`. What is expanded and selected is kept by the
+     * tree (`expanded`, `selected`), and followed by key, with the focus, when `items` changes.
+     * It follows the WAI-ARIA tree view pattern: `tree`, `treeitem` and `group` roles, one Tab stop, the arrow keys (Left and
+     * Right reversed from right to left), Home, End, `*`, the typed characters, Enter (activate), Space (select), and Shift or
+     * Control to select several nodes (`multiple`). With `renamable`, F2 edits the label of a node in place. With `movable`,
+     * nodes are dragged with a pointer (a long press with a finger), or marked with Control+X and moved with Control+V. The
+     * page shows its own context menu, if any, from `itemContextMenu`.
+     */
+    interface DsTree {
+        /**
+          * Collapses every branch; the focus goes to the top level node around it. Emits no event.
+         */
+        "collapseAll": () => Promise<void>;
+        /**
+          * Expands every branch whose children are in `items` (not the `expandable` ones without them). Emits no event.
+         */
+        "expandAll": () => Promise<void>;
+        /**
+          * The keys of the expanded branches (an array, or its JSON string). Set by the user's actions and by the methods.
+          * @default []
+         */
+        "expanded": string[] | string;
+        /**
+          * The nodes of the tree (`DSTreeNode[]`, or its JSON string). A change is followed by key: give a new array, do not change the one given.
+          * @default []
+         */
+        "items": DSTreeNode[] | string;
+        /**
+          * The name of the tree (`aria-label`): what the nodes are ("Table of contents").
+         */
+        "label": string;
+        /**
+          * The texts of the tree (JSON as an attribute), to translate them: the instructions, the announcements, the name of the rename field (see the readme).
+          * @default {}
+         */
+        "labels": DSTreeLabels | string;
+        /**
+          * Comma-separated list (or array) of modifiers, rendered as `--<modifier>` classes on the component.
+          * @default []
+         */
+        "mods": string | string[];
+        /**
+          * The nodes can be moved, with a pointer or the keyboard (`itemMove`).
+          * @default false
+         */
+        "movable": boolean;
+        /**
+          * Several nodes can be selected: Control or Command and Shift with a click or the keys.
+          * @default false
+         */
+        "multiple": boolean;
+        /**
+          * F2 renames the node that has the focus (`itemRename`).
+          * @default false
+         */
+        "renamable": boolean;
+        /**
+          * Shows a node: expands the branches around it (without an event) and scrolls to it, without moving the focus.
+         */
+        "reveal": (key: string) => Promise<void>;
+        /**
+          * The keys of the selected nodes (an array or its JSON string, or one key). Set by the user's actions.
+          * @default []
+         */
+        "selected": string[] | string;
+        /**
+          * Moves the focus to a node, shown first (by default, to the node in the Tab order).
+         */
+        "setFocus": (key?: string) => Promise<void>;
+        /**
+          * Edits the label of a node in place, as F2 does (even without `renamable`: the page asks for it). Not a disabled node.
+         */
+        "startRename": (key: string) => Promise<void>;
+    }
+    /**
      * Calls a method of a target element on an event: `<ds-trigger target="#slider" action="next">`.
      * `action` is the method name, optionally followed by JSON arguments: `action='goTo:[2]'`.
      * When it is the control (it calls on `click`, and its content has no link, button or other control of its own), the
@@ -1647,6 +1726,10 @@ export interface DsToggleCustomEvent<T> extends CustomEvent<T> {
 export interface DsToggleGroupCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLDsToggleGroupElement;
+}
+export interface DsTreeCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLDsTreeElement;
 }
 declare global {
     interface HTMLDsAjaxElementEventMap {
@@ -2375,6 +2458,39 @@ declare global {
         prototype: HTMLDsTooltipElement;
         new (): HTMLDsTooltipElement;
     };
+    interface HTMLDsTreeElementEventMap {
+        "selectedChange": DSTreeSelectedChangeDetail;
+        "itemActivate": DSTreeItemActivateDetail;
+        "expandChange": DSTreeExpandChangeDetail;
+        "itemRename": DSTreeItemRenameDetail;
+        "itemMove": DSTreeItemMoveDetail;
+        "itemContextMenu": DSTreeItemContextMenuDetail;
+    }
+    /**
+     * A tree of nodes the user walks, expands and selects: a table of contents, categories, an organisation chart. The nodes
+     * are data (`items`), which the tree shows and never changes: a rename or a move the user asks for is only an event
+     * (`itemRename`, `itemMove`), and the page gives the tree its new `items`. What is expanded and selected is kept by the
+     * tree (`expanded`, `selected`), and followed by key, with the focus, when `items` changes.
+     * It follows the WAI-ARIA tree view pattern: `tree`, `treeitem` and `group` roles, one Tab stop, the arrow keys (Left and
+     * Right reversed from right to left), Home, End, `*`, the typed characters, Enter (activate), Space (select), and Shift or
+     * Control to select several nodes (`multiple`). With `renamable`, F2 edits the label of a node in place. With `movable`,
+     * nodes are dragged with a pointer (a long press with a finger), or marked with Control+X and moved with Control+V. The
+     * page shows its own context menu, if any, from `itemContextMenu`.
+     */
+    interface HTMLDsTreeElement extends Components.DsTree, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLDsTreeElementEventMap>(type: K, listener: (this: HTMLDsTreeElement, ev: DsTreeCustomEvent<HTMLDsTreeElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLDsTreeElementEventMap>(type: K, listener: (this: HTMLDsTreeElement, ev: DsTreeCustomEvent<HTMLDsTreeElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLDsTreeElement: {
+        prototype: HTMLDsTreeElement;
+        new (): HTMLDsTreeElement;
+    };
     /**
      * Calls a method of a target element on an event: `<ds-trigger target="#slider" action="next">`.
      * `action` is the method name, optionally followed by JSON arguments: `action='goTo:[2]'`.
@@ -2426,6 +2542,7 @@ declare global {
         "ds-toggle": HTMLDsToggleElement;
         "ds-toggle-group": HTMLDsToggleGroupElement;
         "ds-tooltip": HTMLDsTooltipElement;
+        "ds-tree": HTMLDsTreeElement;
         "ds-trigger": HTMLDsTriggerElement;
     }
 }
@@ -3832,6 +3949,87 @@ declare namespace LocalJSX {
         "position"?: TooltipPosition;
     }
     /**
+     * A tree of nodes the user walks, expands and selects: a table of contents, categories, an organisation chart. The nodes
+     * are data (`items`), which the tree shows and never changes: a rename or a move the user asks for is only an event
+     * (`itemRename`, `itemMove`), and the page gives the tree its new `items`. What is expanded and selected is kept by the
+     * tree (`expanded`, `selected`), and followed by key, with the focus, when `items` changes.
+     * It follows the WAI-ARIA tree view pattern: `tree`, `treeitem` and `group` roles, one Tab stop, the arrow keys (Left and
+     * Right reversed from right to left), Home, End, `*`, the typed characters, Enter (activate), Space (select), and Shift or
+     * Control to select several nodes (`multiple`). With `renamable`, F2 edits the label of a node in place. With `movable`,
+     * nodes are dragged with a pointer (a long press with a finger), or marked with Control+X and moved with Control+V. The
+     * page shows its own context menu, if any, from `itemContextMenu`.
+     */
+    interface DsTree {
+        /**
+          * The keys of the expanded branches (an array, or its JSON string). Set by the user's actions and by the methods.
+          * @default []
+         */
+        "expanded"?: string[] | string;
+        /**
+          * The nodes of the tree (`DSTreeNode[]`, or its JSON string). A change is followed by key: give a new array, do not change the one given.
+          * @default []
+         */
+        "items"?: DSTreeNode[] | string;
+        /**
+          * The name of the tree (`aria-label`): what the nodes are ("Table of contents").
+         */
+        "label"?: string;
+        /**
+          * The texts of the tree (JSON as an attribute), to translate them: the instructions, the announcements, the name of the rename field (see the readme).
+          * @default {}
+         */
+        "labels"?: DSTreeLabels | string;
+        /**
+          * Comma-separated list (or array) of modifiers, rendered as `--<modifier>` classes on the component.
+          * @default []
+         */
+        "mods"?: string | string[];
+        /**
+          * The nodes can be moved, with a pointer or the keyboard (`itemMove`).
+          * @default false
+         */
+        "movable"?: boolean;
+        /**
+          * Several nodes can be selected: Control or Command and Shift with a click or the keys.
+          * @default false
+         */
+        "multiple"?: boolean;
+        /**
+          * The user expanded or collapsed a branch: the moment to load the children of an `expandable` node.
+         */
+        "onExpandChange"?: (event: DsTreeCustomEvent<DSTreeExpandChangeDetail>) => void;
+        /**
+          * The user activated a node (Enter, a double click). A branch then expands or collapses, unless the event is cancelled.
+         */
+        "onItemActivate"?: (event: DsTreeCustomEvent<DSTreeItemActivateDetail>) => void;
+        /**
+          * The user asked for the menu of a node (right click, Shift+F10, the ContextMenu key). Cancel it to show a menu of the page instead of the browser's.
+         */
+        "onItemContextMenu"?: (event: DsTreeCustomEvent<DSTreeItemContextMenuDetail>) => void;
+        /**
+          * The user moved nodes (`movable`): the page moves them in `items`.
+         */
+        "onItemMove"?: (event: DsTreeCustomEvent<DSTreeItemMoveDetail>) => void;
+        /**
+          * The user gave a node another label (`renamable`): the page puts it in `items`.
+         */
+        "onItemRename"?: (event: DsTreeCustomEvent<DSTreeItemRenameDetail>) => void;
+        /**
+          * The user selected other nodes.
+         */
+        "onSelectedChange"?: (event: DsTreeCustomEvent<DSTreeSelectedChangeDetail>) => void;
+        /**
+          * F2 renames the node that has the focus (`itemRename`).
+          * @default false
+         */
+        "renamable"?: boolean;
+        /**
+          * The keys of the selected nodes (an array or its JSON string, or one key). Set by the user's actions.
+          * @default []
+         */
+        "selected"?: string[] | string;
+    }
+    /**
      * Calls a method of a target element on an event: `<ds-trigger target="#slider" action="next">`.
      * `action` is the method name, optionally followed by JSON arguments: `action='goTo:[2]'`.
      * When it is the control (it calls on `click`, and its content has no link, button or other control of its own), the
@@ -4165,6 +4363,17 @@ declare namespace LocalJSX {
         "mods": string | string[];
         "containerSelector": string;
     }
+    interface DsTreeAttributes {
+        "items": DSTreeNode[] | string;
+        "expanded": string[] | string;
+        "selected": string[] | string;
+        "multiple": boolean;
+        "label": string;
+        "labels": DSTreeLabels | string;
+        "renamable": boolean;
+        "movable": boolean;
+        "mods": string | string[];
+    }
     interface DsTriggerAttributes {
         "disabled": boolean;
         "action": string;
@@ -4212,6 +4421,7 @@ declare namespace LocalJSX {
         "ds-toggle": Omit<DsToggle, keyof DsToggleAttributes> & { [K in keyof DsToggle & keyof DsToggleAttributes]?: DsToggle[K] } & { [K in keyof DsToggle & keyof DsToggleAttributes as `attr:${K}`]?: DsToggleAttributes[K] } & { [K in keyof DsToggle & keyof DsToggleAttributes as `prop:${K}`]?: DsToggle[K] };
         "ds-toggle-group": Omit<DsToggleGroup, keyof DsToggleGroupAttributes> & { [K in keyof DsToggleGroup & keyof DsToggleGroupAttributes]?: DsToggleGroup[K] } & { [K in keyof DsToggleGroup & keyof DsToggleGroupAttributes as `attr:${K}`]?: DsToggleGroupAttributes[K] } & { [K in keyof DsToggleGroup & keyof DsToggleGroupAttributes as `prop:${K}`]?: DsToggleGroup[K] };
         "ds-tooltip": Omit<DsTooltip, keyof DsTooltipAttributes> & { [K in keyof DsTooltip & keyof DsTooltipAttributes]?: DsTooltip[K] } & { [K in keyof DsTooltip & keyof DsTooltipAttributes as `attr:${K}`]?: DsTooltipAttributes[K] } & { [K in keyof DsTooltip & keyof DsTooltipAttributes as `prop:${K}`]?: DsTooltip[K] };
+        "ds-tree": Omit<DsTree, keyof DsTreeAttributes> & { [K in keyof DsTree & keyof DsTreeAttributes]?: DsTree[K] } & { [K in keyof DsTree & keyof DsTreeAttributes as `attr:${K}`]?: DsTreeAttributes[K] } & { [K in keyof DsTree & keyof DsTreeAttributes as `prop:${K}`]?: DsTree[K] };
         "ds-trigger": Omit<DsTrigger, keyof DsTriggerAttributes> & { [K in keyof DsTrigger & keyof DsTriggerAttributes]?: DsTrigger[K] } & { [K in keyof DsTrigger & keyof DsTriggerAttributes as `attr:${K}`]?: DsTriggerAttributes[K] } & { [K in keyof DsTrigger & keyof DsTriggerAttributes as `prop:${K}`]?: DsTrigger[K] };
     }
 }
@@ -4566,6 +4776,18 @@ declare module "@stencil/core" {
              * moving the focus or the pointer. On touch screens, a tap shows or hides it.
              */
             "ds-tooltip": LocalJSX.IntrinsicElements["ds-tooltip"] & JSXBase.HTMLAttributes<HTMLDsTooltipElement>;
+            /**
+             * A tree of nodes the user walks, expands and selects: a table of contents, categories, an organisation chart. The nodes
+             * are data (`items`), which the tree shows and never changes: a rename or a move the user asks for is only an event
+             * (`itemRename`, `itemMove`), and the page gives the tree its new `items`. What is expanded and selected is kept by the
+             * tree (`expanded`, `selected`), and followed by key, with the focus, when `items` changes.
+             * It follows the WAI-ARIA tree view pattern: `tree`, `treeitem` and `group` roles, one Tab stop, the arrow keys (Left and
+             * Right reversed from right to left), Home, End, `*`, the typed characters, Enter (activate), Space (select), and Shift or
+             * Control to select several nodes (`multiple`). With `renamable`, F2 edits the label of a node in place. With `movable`,
+             * nodes are dragged with a pointer (a long press with a finger), or marked with Control+X and moved with Control+V. The
+             * page shows its own context menu, if any, from `itemContextMenu`.
+             */
+            "ds-tree": LocalJSX.IntrinsicElements["ds-tree"] & JSXBase.HTMLAttributes<HTMLDsTreeElement>;
             /**
              * Calls a method of a target element on an event: `<ds-trigger target="#slider" action="next">`.
              * `action` is the method name, optionally followed by JSON arguments: `action='goTo:[2]'`.
