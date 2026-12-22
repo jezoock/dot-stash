@@ -87,6 +87,7 @@ export class DSTreeDrag {
     window.addEventListener('pointerup', this.up, true);
     window.addEventListener('pointercancel', this.abort, true);
     window.addEventListener('keydown', this.keyDown, true);
+    window.addEventListener('selectstart', this.preventSelection, true);
     if (press.isTouch) {
       press.timer = setTimeout(() => this.begin(), DS_TREE_LONG_PRESS_DELAY);
     }
@@ -172,6 +173,9 @@ export class DSTreeDrag {
       this.handlers.drop();
     }
   };
+
+  /** A drag out of the tree selects no text of the page. */
+  private preventSelection = (event: Event) => event.preventDefault();
 
   private abort = (event: PointerEvent) => {
     if (event.pointerId === this.press?.pointerId) {
@@ -274,5 +278,6 @@ export class DSTreeDrag {
     window.removeEventListener('pointerup', this.up, true);
     window.removeEventListener('pointercancel', this.abort, true);
     window.removeEventListener('keydown', this.keyDown, true);
+    window.removeEventListener('selectstart', this.preventSelection, true);
   }
 }

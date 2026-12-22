@@ -332,6 +332,16 @@ describe('ds-tree in a browser', () => {
   });
 
   describe('drag with the mouse', () => {
+    it('out of the tree, selects no text of the page', async () => {
+      await setup('movable');
+      const text = document.body.appendChild(Object.assign(document.createElement('p'), { textContent: 'A paragraph of the page, after the tree.' }));
+      const box = boxOf(text);
+
+      await dragTo('sales', [box.left + 120, box.top + box.height / 2]);
+      expect(window.getSelection().toString()).toBe('');
+      await mouse.up();
+    });
+
     it('a small move is a click, not a drag', async () => {
       const { tree, events } = await setup('movable');
       const [x, y] = point('ops');
@@ -429,6 +439,8 @@ describe('ds-tree in a browser', () => {
       await mouse.up();
 
       await dragTo('sales', [700, 400]);
+      // Over the text of the page: none of it is selected.
+      expect(window.getSelection().toString()).toBe('');
       await mouse.up();
       expect(events.filter(([type]) => type === 'itemMove')).toEqual([]);
       expect(status()).toBe('Move of Sales cancelled.');

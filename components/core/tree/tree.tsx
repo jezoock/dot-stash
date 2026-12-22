@@ -24,6 +24,14 @@ interface DropTarget {
   position: DSTreeDropPosition;
 }
 
+/** What a render reads of each node, found once. */
+interface RenderState {
+  tabKey: string | null;
+  selected: Set<string>;
+  marked: Set<string>;
+  dragged: Set<string>;
+}
+
 /** A list of keys given as a prop: an array, its JSON string, or one key. */
 const toKeys = (value: string[] | string | undefined | null, name: string): string[] => {
   if (Array.isArray(value)) {
@@ -410,7 +418,8 @@ export class DSTree {
       .sort((a, b) => a.order - b.order)
       .map(entry => entry.key);
 
-    if (next.length !== this.selectedKeys.length || next.some(key => !this.selectedKeys.includes(key))) {
+    const selected = new Set(this.selectedKeys);
+    if (next.length !== this.selectedKeys.length || next.some(key => !selected.has(key))) {
       this.selected = next;
       this.selectedChange.emit({ keys: next });
     }
@@ -459,19 +468,20 @@ export class DSTree {
   /** The user expands or collapses branches: one `expandChange` for each one that changes. */
   private setExpanded(keys: string[], expanded: boolean) {
     const changed = keys.filter(key => this.model.entries.get(key)?.isBranch && this.expandedKeys.has(key) !== expanded);
+    const changing = new Set(changed);
     if (!changed.length) {
       return;
     }
     if (!expanded) {
       // The focus is in a branch that closes: it goes to the branch.
       for (let entry = this.model.entries.get(this.focusedKey)?.parent; entry; entry = entry.parent) {
-        if (changed.includes(entry.key)) {
+        if (changing.has(entry.key)) {
           this.moveFocusTo(entry.key);
           break;
         }
       }
     }
-    this.expanded = expanded ? [...this.expandedKeys, ...changed] : Array.from(this.expandedKeys).filter(key => !changed.includes(key));
+    this.expanded = expanded ? [...this.expandedKeys, ...changed] : Array.from(this.expandedKeys).filter(key => !changing.has(key));
     const all = Array.from(this.expandedKeys);
     changed.forEach(key => this.expandChange.emit({ key, expanded, keys: all }));
   }
@@ -944,12 +954,12 @@ export class DSTree {
 
   //#endregion
 
-  private renderItems(entries: DSTreeEntry[], tabKey: string | null, selected: Set<string>) {
+  private renderItems(entries: DSTreeEntry[], state: RenderState) {
     return entries.map(entry => {
       const { key, node, isBranch, level } = entry;
       const id = this.idOf(key);
       const isExpanded = isBranch && this.expandedKeys.has(key);
-      const isSelected = selected.has(key);
+      const isSelected = state.selected.has(key);
       const isRenaming = this.renamingKey === key;
       const badges = Array.isArray(node.badges) ? node.badges : [];
       const drop = this.dropTarget?.key === key ? this.dropTarget.position : undefined;
@@ -966,13 +976,13 @@ export class DSTree {
             '--expanded': isExpanded,
             '--selected': isSelected,
             '--disabled': !!node.disabled,
-            '--marked': this.markedKeys.includes(key),
-            '--dragging': this.dragKeys.includes(key),
+            '--marked': state.marked.has(key),
+            '--dragging': state.dragged.has(key),
             '--renaming': isRenaming,
           }}
           role="treeitem"
           data-key={key}
-          tabindex={key === tabKey ? '0' : '-1'}
+          tabindex={key === state.tabKey ? '0' : '-1'}
           aria-labelledby={badges.length ? `${id}-label ${id}-badges` : `${id}-label`}
           aria-level={String(level)}
           aria-setsize={String((entry.parent ? entry.parent.children : this.model.roots).length)}
@@ -1017,7 +1027,7 @@ export class DSTree {
           </div>
           {isExpanded && entry.children.length > 0 && (
             <ul class="ds-tree__group" role="group">
-              {this.renderItems(entry.children, tabKey, selected)}
+              {this.renderItems(entry.children, state)}
             </ul>
           )}
         </li>
@@ -1050,7 +1060,12 @@ export class DSTree {
           // An empty tree can keep the focus its nodes had.
           tabindex={hasItems ? undefined : '-1'}
         >
-          {this.renderItems(this.model.roots, this.getTabKey(), new Set(this.selectedKeys))}
+          {this.renderItems(this.model.roots, {
+            tabKey: this.getTabKey(),
+            selected: new Set(this.selectedKeys),
+            marked: new Set(this.markedKeys),
+            dragged: new Set(this.dragKeys),
+          })}
           {this.dropTarget?.key === null && <li key="end" class="ds-tree__drop --end" role="none" aria-hidden="true"></li>}
         </ul>
         {this.movable && (
