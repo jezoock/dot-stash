@@ -14,17 +14,17 @@ La liste de travail de dot-stash après la version 0.3.0 (1er décembre 2026) : 
 | [Composants](#composants)                               | 18      | 11  | 6   | 1   | 7             |
 | [Thème](#thème)                                         | 13      | 5   | 8   | 0   | 5             |
 | [Outillage](#outillage)                                 | 17      | 7   | 10  | 0   | 1             |
-| [Tests](#tests)                                         | 5       | 3   | 2   | 0   | 1             |
+| [Tests](#tests)                                         | 4       | 2   | 2   | 0   | 1             |
 | [Documentation](#documentation)                         | 7       | 6   | 1   | 0   | 0             |
 | [Release](#release)                                     | 4       | 3   | 1   | 0   | 1             |
 | [Sécurité et hors dépôt](#sécurité-et-hors-dépôt)       | 2       | 1   | 1   | 0   | 2             |
 | [Idées](#idées)                                         | 8       | 1   | 0   | 7   | 6             |
-| **Total**                                               | **129** | 41  | 74  | 14  | 59            |
+| **Total**                                               | **128** | 40  | 74  | 14  | 59            |
 
 ## Ordre suggéré
 
 1. **Secrets** : les dernières actions de sécurité, hors du dépôt (B-128, B-129), d'autant que le dépôt est désormais public.
-2. **Petits correctifs sûrs** : B-053, B-001, B-002, les alertes de `npm audit` (B-105), puis les suites des releases 0.2.0 et 0.3.0 : l'installation par l'adresse de l'archive, le dépôt étant public (B-143), le chargeur paresseux avec le serveur de développement de Vite (B-145), les options de `dist-custom-elements` (B-144).
+2. **Petits correctifs sûrs** : B-053, B-001, B-002, puis les suites des releases 0.2.0 et 0.3.0 : l'installation par l'adresse de l'archive, le dépôt étant public (B-143), le chargeur paresseux avec le serveur de développement de Vite (B-145), les options de `dist-custom-elements` (B-144).
 3. **Décisions groupées** (une séance avec vous) : tokens hérités (B-074), props sans effet (B-067), délai du toaster (B-066), page de développement (B-101), registre npm (B-121), et les autres tâches marquées « oui ».
 4. **Compatibilité** : Firefox puis WebKit en CI (B-038, B-039), le tri par domaine, et la déclaration de support (B-052).
 5. **Accessibilité manuelle** : la page de test (B-004), puis les passes au lecteur d'écran et les audits, groupe par groupe (les composants de la 0.2.0 compris : `ds-range`, `ds-thumb`, `ds-scroller`, `ds-sortable`).
@@ -140,7 +140,6 @@ Les cinq premières tâches suggérées : B-128 (Renommer le dossier d'administr
 | [B-102](#b-102) | Page de développement : génération depuis les exemples                                                                   | outillage                 | S      | B-101, B-098               | non      |
 | [B-103](#b-103) | Page de développement : documentation                                                                                    | outillage                 | XS     | B-102                      | non      |
 | [B-104](#b-104) | npm 10 ne peut pas ajouter de dépendance de test                                                                         | tests                     | XS     | —                          | oui      |
-| [B-105](#b-105) | npm audit : 11 alertes des dépendances de développement (minimatch, ws, cross-spawn)                                     | tests                     | XS     | —                          | non      |
 | [B-106](#b-106) | Revérifier les contournements de `test/setup/` à chaque mise à jour                                                      | tests                     | XS     | —                          | non      |
 | [B-107](#b-107) | Tests navigateur fondés sur des durées                                                                                   | tests                     | S      | —                          | non      |
 | [B-108](#b-108) | Tester ds-slider vertical (`orientation: vtc`)                                                                           | tests                     | S      | —                          | non      |
@@ -1036,16 +1035,6 @@ Critères d'acceptation communs :
   - Décision : exiger npm 11 (`engines.npm`, `packageManager`) ou documenter seulement (fait dans le README).
   - Si exigé : CI et `.nvmrc` cohérents.
 
-### B-105
-
-**npm audit : 11 alertes des dépendances de développement (minimatch, ws, cross-spawn)**
-
-- **Catégorie** : tests · **Taille** : XS · **Dépend de** : — · **Décision** : non
-- **Contexte** : Le 15 décembre 2026, `npm audit` signale 11 vulnérabilités, toutes dans des dépendances de développement (`npm audit --omit=dev` n'en trouve aucune ; rien dans le paquet) : 9 modérées dans `minimatch`, tiré par ESLint et typescript-eslint, une haute dans `ws`, tiré par `@vitest/browser`, et une critique dans `cross-spawn` (sous Windows), tiré par ESLint. Le correctif ne demande plus `--force` : `npm audit fix` reste dans les plages de `package.json` (typescript-eslint 8.72 → 8.76, par exemple).
-- **Critères d'acceptation** :
-  - `npm audit fix` appliqué : `npm audit` sans alerte, le lockfile ne change que les paquets corrigés et leurs dépendances.
-  - Tous les contrôles verts (CI, tests navigateur, `npm run check:package`).
-
 ### B-106
 
 **Revérifier les contournements de `test/setup/` à chaque mise à jour**
@@ -1278,6 +1267,10 @@ Critères d'acceptation communs :
   - Liste des changements de Stencil 5 qui touchent la bibliothèque, essai sur une branche, tâches créées pour chaque écart.
 
 ## Terminées
+
+### B-105
+
+**npm audit : les alertes des dépendances de développement** — terminée le 22 décembre 2026 : `npm audit` ne signale plus rien (13 alertes auparavant, dont deux critiques, dans `vite` et `cross-spawn`). `npm audit fix` dans les plages de `package.json`, et `vite`, à version fixe, passe de 8.3.4 à 8.4.5. Rien ne change dans le paquet, qui n'a aucune de ces dépendances.
 
 ### B-116
 
