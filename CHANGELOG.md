@@ -8,6 +8,16 @@ The readme of each component (`components/core/<component>/readme.md`) ends its 
 
 The remaining work, split into small tasks (bugs, accessibility checks, browser support, components, theme, tooling, release and the owner actions outside of the repository), is listed in [docs/backlog.md](docs/backlog.md), in French.
 
+## [0.6.0] - 2026-12-24
+
+### Added
+
+- **`ds-sortable`: drag and drop with a pointer or a finger**, opt-in with `drag` (reflected; a list without it is unchanged). A mouse or a pen drags an item after 5 px (less is a click), a finger after a long press of 450 ms (a finger that moves before that scrolls the page). An item is dragged by its handle, its first element that matches `handle` (a CSS selector, `[data-sortable-handle]` by default), else by itself, but never from its links, buttons, fields, labels and editable parts. The others move around it in the page as it goes, the focus on it; the drag scrolls the scrolled part around the list and the page near their edges, selects no text, and works from right to left in a `horizontal` list. Releasing drops the item (`orderChange` if the order changed, once, as the keyboard); Escape, a `pointercancel` or the loss of the capture of the pointer puts it back. Each step is told by the live region, as with the keyboard. A nested list drags only its own items, and no item is dropped into another list. New classes: `--drag` and `--dragging` on the list, `ds-sortable__handle` on the handle of each item (or the item). The `default` theme gives the handles the cursor of a hand. See its [readme](components/core/sortable/readme.md#pointer-and-touch).
+
+### Changed
+
+- **`ds-tree`**: its drag is now the one of `ds-sortable` (`components/utils/drag.ts`): it also scrolls the page near the top and bottom of the viewport, and the loss of the capture of the pointer cancels it.
+
 ## [0.5.0] - 2026-12-22
 
 ### Added
@@ -177,7 +187,8 @@ Bugs of the original code, fixed in this release (the component readmes give the
 - The hard-coded keys and tokens of the original code are removed: a key of a map service, the webservice key of a shop, the key of a rich-text editor service, and an admin token and the name of an admin folder. The git history was purged of their values (they read `***REMOVED***`), but they were public before: rotate them, rename the admin folder, and check that no clone or fork of the former history remains (owner actions, outside of the repository).
 - No runtime dependency and no external service: the library loads nothing from a third-party host (the icons are in the stylesheets, no font file, no CDN, no service worker that would load Workbox from a CDN).
 
-[Unreleased]: https://github.com/jezoock/dot-stash/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/jezoock/dot-stash/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/jezoock/dot-stash/releases/tag/v0.6.0
 [0.5.0]: https://github.com/jezoock/dot-stash/releases/tag/v0.5.0
 [0.4.0]: https://github.com/jezoock/dot-stash/releases/tag/v0.4.0
 [0.3.0]: https://github.com/jezoock/dot-stash/releases/tag/v0.3.0
