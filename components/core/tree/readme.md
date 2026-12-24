@@ -126,7 +126,7 @@ F2 (`renamable`), or `startRename(key)`, puts a text field in the node, named "R
 
 ## Dragging
 
-With `movable`, a node is dragged with a mouse or a pen after 5 px, with a finger after a long press of 500 ms (before that, the finger scrolls). The selected nodes go together. A line shows the place before or after a node, an outline the branch the drop goes into; under the last node, the end of the top level. A collapsed branch hovered for 700 ms expands, the scrolled part around the tree scrolls near its top and bottom, Escape cancels. Nothing can be dropped into itself, its descendants or a disabled node. A long press released without moving asks for the menu of the node. The drag uses pointer events, not the HTML drag and drop, which the web views of some desktop shells take for themselves.
+With `movable`, a node is dragged with a mouse or a pen after 5 px, with a finger after a long press of 500 ms (before that, the finger scrolls). The selected nodes go together. A line shows the place before or after a node, an outline the branch the drop goes into; under the last node, the end of the top level. A collapsed branch hovered for 700 ms expands, the scrolled part around the tree scrolls near its top and bottom (the page too, near the top and bottom of the viewport), Escape, a `pointercancel` or the loss of the capture of the pointer cancels. Nothing can be dropped into itself, its descendants or a disabled node. A long press released without moving asks for the menu of the node. The drag uses pointer events, not the HTML drag and drop, which the web views of some desktop shells take for themselves.
 
 ## Methods
 
@@ -191,7 +191,7 @@ ds-tree {
 - A node cannot be moved to the level above by dragging sideways: drop it before or after a node of that level, or under the tree for the end of the top level.
 - Firefox, Safari and the screen readers are not verified yet (see [Browser support](../../../README.md#browser-support)).
 
-**New**: `ds-tree` is new in 0.5.0.
+**New**: `ds-tree` is new in 0.5.0. **Changed** in 0.6.0: a drag scrolls the page too near the top and bottom of the viewport, and the loss of the capture of the pointer cancels it (the drag is the one of `ds-sortable`, `components/utils/drag.ts`).
 
 <!-- Auto Generated Below -->
 
