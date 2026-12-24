@@ -1,9 +1,9 @@
 @use '../tokens' as *;
 
 // ds-sortable: each item a box with a light border; the item picked up raised (a shadow, a primary border, a light
-// primary background); the buttons of the items round, with a chevron (up and down; left and right, `--horizontal`). The
-// custom properties are documented in components/core/sortable/readme.md; the column of the items is in the component
-// stylesheet.
+// primary background); the buttons of the items round, with a chevron (up and down; left and right, `--horizontal`); with
+// `drag`, the cursor of a hand on the handles, closed while a pointer drags. The custom properties are documented in
+// components/core/sortable/readme.md; the column of the items is in the component stylesheet.
 
 ds-sortable {
   --ds-sortable-gap: #{ds-spacing(2)};
@@ -34,6 +34,22 @@ ds-sortable {
   }
 }
 
+// `drag`: the handle of each item (or the item itself) grabs; the whole list while a pointer drags. The fields and the
+// editable parts of an item dragged by itself keep their own cursor (a press there does not drag it).
+.ds-sortable__handle {
+  cursor: grab;
+}
+
+// Without specificity: the cursors of the page and of the theme (the move buttons) come first.
+:where(.ds-sortable__item.ds-sortable__handle) :where(button, input, select, textarea, [contenteditable]:not([contenteditable='false'])) {
+  cursor: auto;
+}
+
+.ds-sortable.--dragging,
+.ds-sortable.--dragging * {
+  cursor: grabbing;
+}
+
 .ds-sortable__move {
   padding: 0;
   border: 1px solid var(--ds-sortable-item-border-color);
@@ -56,7 +72,23 @@ ds-sortable {
   }
 }
 
-.ds-sortable.--horizontal .ds-sortable__move {
+.ds-sortable.--horizontal // `drag`: the handle of each item (or the item itself) grabs; the whole list while a pointer drags. The fields and the
+// editable parts of an item dragged by itself keep their own cursor (a press there does not drag it).
+.ds-sortable__handle {
+  cursor: grab;
+}
+
+// Without specificity: the cursors of the page and of the theme (the move buttons) come first.
+:where(.ds-sortable__item.ds-sortable__handle) :where(button, input, select, textarea, [contenteditable]:not([contenteditable='false'])) {
+  cursor: auto;
+}
+
+.ds-sortable.--dragging,
+.ds-sortable.--dragging * {
+  cursor: grabbing;
+}
+
+.ds-sortable__move {
   &.--before::before {
     @include ds-icon-content(angle-left);
   }

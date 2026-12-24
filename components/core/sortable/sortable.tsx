@@ -1,8 +1,19 @@
 import { Component, Element, Event, EventEmitter, h, Host, Listen, Prop, State, Watch } from '@stencil/core';
 import { formatLabel } from '../../utils/labels';
 import { fromJSON, toClassList } from '../../utils/props';
+import { PointerDrag } from '../../utils/drag';
 import uuid from '../../utils/uuid';
-import { DS_SORTABLE_ORIENTATIONS, DSSortableDefaultLabels } from './sortable.constants';
+import {
+  DS_SORTABLE_DRAG_THRESHOLD,
+  DS_SORTABLE_HANDLE,
+  DS_SORTABLE_INTERACTIVE,
+  DS_SORTABLE_LONG_PRESS_DELAY,
+  DS_SORTABLE_LONG_PRESS_SLOP,
+  DS_SORTABLE_ORIENTATIONS,
+  DS_SORTABLE_SCROLL_EDGE,
+  DS_SORTABLE_SCROLL_STEP,
+  DSSortableDefaultLabels,
+} from './sortable.constants';
 import { DSSortableLabels, DSSortableOrderChangeDetail, DSSortableOrientation } from './sortable.types';
 
 /** The attributes the list sets on each item, given back as they were when the item leaves it. */
@@ -21,10 +32,11 @@ const setAttribute = (element: Element, name: string, value: string | null) => {
   }
 };
 
-/** The item being moved with the keyboard: where it was when it was picked up. */
+/** The item being moved, with the keyboard or a pointer (`drag`): where it was when it was picked up. */
 interface Grab {
   item: HTMLElement;
   from: number;
+  isPointer?: boolean;
 }
 
 /**
@@ -32,8 +44,11 @@ interface Grab {
  * item that has the focus is picked up with Space or Enter, moved with the arrow keys (Up and Down; Left and Right,
  * `horizontal`, reversed from right to left), Home and End, dropped with Space or Enter, or put back with Escape (Tab, or
  * a click elsewhere, drops it). With `buttons`, each item also gets two buttons that move it one place back or forward,
- * for the pointer and the touch. Each move is told by a polite live region (`labels`: "Netflix moved to position 2 of
- * 5"), and each order the user commits (a drop, a button) emits `orderChange`, with the keys in their new order.
+ * for the pointer and the touch. With `drag`, an item is dragged with a pointer (a mouse, a pen: after a few pixels) or a
+ * finger (after a long press), by its handle (`handle`) or by itself but its interactive and editable parts; the others
+ * move around it as it goes, and Escape puts it back. Each move is told by a polite live region (`labels`: "Netflix
+ * moved to position 2 of 5"), and each order the user commits (a drop, a button) emits `orderChange`, with the keys in
+ * their new order.
  *
  * The list is a WAI-ARIA `list` (named by `label`) of `listitem` elements, each in the Tab order and described by the
  * instructions of the keyboard. The list moves the items in the page (their order in the DOM is the order shown and
@@ -54,6 +69,10 @@ export class DSSortable {
   @Prop({ reflect: true }) orientation: DSSortableOrientation = 'vertical';
   /** Gives each item two buttons that move it one place back or forward (named by `labels`). */
   @Prop({ reflect: true }) buttons = false;
+  /** The items are dragged with a pointer (a mouse, a pen) or a finger (a long press), in the list only. */
+  @Prop({ reflect: true }) drag = false;
+  /** A CSS selector of the handle of the items (`drag`): an item that has one is dragged by it only; else, by itself. */
+  @Prop() handle: string = DS_SORTABLE_HANDLE;
   /** The texts of the list (JSON as an attribute), to translate them: the instructions, the announcements, the names of the buttons (see the readme). */
   @Prop() labels: DSSortableLabels | string = {};
   /** Comma-separated list (or array) of modifiers, rendered as `--<modifier>` classes on the component. */
@@ -64,6 +83,8 @@ export class DSSortable {
 
   /** Whether an item is picked up. */
   @State() isSorting = false;
+  /** Whether an item is dragged by a pointer. */
+  @State() isDragging = false;
 
   private rootId = `ds-sortable-${uuid()}`;
   private grab: Grab | null = null;
@@ -72,16 +93,45 @@ export class DSSortable {
   private status: HTMLElement | null = null;
   /** The items, with the attributes they had before the list set its own. */
   private items = new Map<HTMLElement, Partial<Record<(typeof ITEM_ATTRIBUTES)[number], string | null>>>();
+  /** The element a press drags in each item (`drag`): its handle, or the item itself. */
+  private handles = new Map<HTMLElement, HTMLElement>();
   private observer: MutationObserver | undefined;
+  private dragger: PointerDrag<HTMLElement> | undefined;
 
   @Watch('labels')
   @Watch('buttons')
   @Watch('orientation')
+  @Watch('handle')
   propsWatcher() {
     this.sync();
   }
 
+  @Watch('drag')
+  dragWatcher() {
+    if (!this.drag) {
+      this.dragger?.cancel();
+    }
+    this.sync();
+  }
+
   connectedCallback() {
+    this.dragger ??= new PointerDrag<HTMLElement>(
+      this.host,
+      {
+        start: item => this.startDrag(item),
+        over: (x, y) => this.dragOver(x, y),
+        drop: () => this.drop(),
+        cancel: () => this.cancel(),
+      },
+      {
+        threshold: DS_SORTABLE_DRAG_THRESHOLD,
+        longPressDelay: DS_SORTABLE_LONG_PRESS_DELAY,
+        longPressSlop: DS_SORTABLE_LONG_PRESS_SLOP,
+        scrollEdge: DS_SORTABLE_SCROLL_EDGE,
+        scrollStep: DS_SORTABLE_SCROLL_STEP,
+        axes: ['x', 'y'],
+      },
+    );
     if (typeof MutationObserver === 'function' && !this.observer) {
       this.observer = new MutationObserver(records => {
         if (
@@ -104,6 +154,8 @@ export class DSSortable {
     this.observer?.disconnect();
     this.observer = undefined;
     this.grab = null;
+    // A drag under way stops: its listeners and its timers with it.
+    this.dragger?.cancel();
     Array.from(this.items.keys()).forEach(item => this.release(item));
     this.instructions?.remove();
     this.status?.remove();
@@ -200,12 +252,45 @@ export class DSSortable {
       }
       item.classList.toggle('--grabbed', this.grab?.item === item);
       this.syncButtons(item, index, items, labels);
+      this.syncHandle(item);
     });
 
     if (this.grab && !items.includes(this.grab.item)) {
+      // The item dragged left the list: the drag stops, there is nothing to put back.
+      const isPointer = this.grab.isPointer;
       this.grab = null;
+      if (isPointer) {
+        this.dragger?.cancel();
+      }
     }
     this.isSorting = !!this.grab;
+    this.isDragging = !!this.grab?.isPointer;
+  }
+
+  /** The handle of an item (`drag`): its first element that matches `handle` (not in a list nested in it), else the item. */
+  private findHandle(item: HTMLElement): HTMLElement {
+    let candidates: HTMLElement[] = [];
+    try {
+      candidates = this.handle?.trim() ? Array.from(item.querySelectorAll<HTMLElement>(this.handle)) : [];
+    } catch {
+      console.error('[ds-sortable] handle is not a valid selector', this.handle);
+    }
+    return candidates.find(candidate => candidate.closest('ds-sortable') === this.host) ?? item;
+  }
+
+  /** Marks the element a press drags in an item (`__handle`: its handle, or the item itself), with `drag`. */
+  private syncHandle(item: HTMLElement) {
+    const previous = this.handles.get(item);
+    const handle = this.drag ? this.findHandle(item) : undefined;
+    if (previous && previous !== handle) {
+      previous.classList.remove('ds-sortable__handle');
+    }
+    if (handle) {
+      handle.classList.add('ds-sortable__handle');
+      this.handles.set(item, handle);
+    } else {
+      this.handles.delete(item);
+    }
   }
 
   /** The buttons of an item (`buttons`): named after it and its neighbours, unavailable at the ends of the list. */
@@ -244,6 +329,8 @@ export class DSSortable {
     const own = this.items.get(item) ?? {};
     ITEM_ATTRIBUTES.forEach(name => setAttribute(item, name, own[name] ?? null));
     item.classList.remove('ds-sortable__item', '--grabbed');
+    this.handles.get(item)?.classList.remove('ds-sortable__handle');
+    this.handles.delete(item);
     Array.from(item.children)
       .filter(child => child.classList.contains('ds-sortable__actions'))
       .forEach(actions => actions.remove());
@@ -339,6 +426,101 @@ export class DSSortable {
 
   //#endregion
 
+  //#region DRAG
+
+  /**
+   * The item a press of a pointer drags (`drag`): an item of this list (not of a list nested in it), pressed on its handle,
+   * or, without a handle, anywhere but on its interactive and editable parts. `null` otherwise.
+   */
+  private pressedItem(target: Element | null): HTMLElement | null {
+    if (!target || target.closest?.('ds-sortable') !== this.host) {
+      return null;
+    }
+    let item: Element | null = target;
+    while (item && item.parentElement !== this.host) {
+      item = item.parentElement;
+    }
+    const handle = item && this.handles.get(item as HTMLElement);
+    if (!handle) {
+      return null;
+    }
+    if (handle !== item) {
+      return handle.contains(target) ? (item as HTMLElement) : null;
+    }
+    for (let element: Element | null = target; element && element !== item; element = element.parentElement) {
+      if (element.matches(DS_SORTABLE_INTERACTIVE) || (element as HTMLElement).isContentEditable) {
+        return null;
+      }
+    }
+    return item as HTMLElement;
+  }
+
+  private startDrag(item: HTMLElement): boolean {
+    if (!this.drag || !this.items.has(item)) {
+      return false;
+    }
+    // An item picked up with the keyboard is dropped first.
+    if (this.grab) {
+      this.drop();
+    }
+    // The focus goes to the item dragged (unless it is in it): the list moves the others around it.
+    if (!item.contains(document.activeElement)) {
+      item.focus({ preventScroll: true });
+    }
+    this.grab = { item, from: this.getItems().indexOf(item), isPointer: true };
+    this.sync();
+    this.announce(this.getLabels().grabbed, item);
+    return true;
+  }
+
+  /** The position (from 0) of the item dragged for a point of the viewport: past the middle of another item, its place. */
+  private dropIndex(items: HTMLElement[], from: number, x: number, y: number): number {
+    const isHorizontal = this.orientation === 'horizontal';
+    const isRtl = isHorizontal && getComputedStyle(this.host).direction === 'rtl';
+    /** How far a point is along a box, in the direction of the list: from 0 (its start) to 1 (its end), beyond outside. */
+    const progress = (box: DOMRect) => (isHorizontal ? (isRtl ? box.right - x : x - box.left) / box.width : (y - box.top) / box.height);
+    const root = (this.host.getRootNode?.() ?? document) as Document;
+    let over: Element | null = (root.elementFromPoint ? root : document).elementFromPoint(x, y);
+    while (over && over.parentElement !== this.host) {
+      over = over.parentElement;
+    }
+    const index = over ? items.indexOf(over as HTMLElement) : -1;
+
+    if (index < 0) {
+      // Out of the items: before the first one, after the last one (on their line), or where it is.
+      const first = items[0].getBoundingClientRect();
+      const last = items[items.length - 1].getBoundingClientRect();
+      if (isHorizontal ? y < first.top || (y <= first.bottom && progress(first) < 0) : y < first.top) {
+        return 0;
+      }
+      if (isHorizontal ? y > last.bottom || (y >= last.top && progress(last) > 1) : y > last.bottom) {
+        return items.length - 1;
+      }
+      return from;
+    }
+    if (index === from) {
+      return from;
+    }
+    const share = progress(over.getBoundingClientRect());
+    return index > from ? (share > 0.5 ? index : index - 1) : share < 0.5 ? index : index + 1;
+  }
+
+  private dragOver(x: number, y: number) {
+    const grab = this.grab;
+    if (!grab?.isPointer) {
+      return;
+    }
+    const items = this.getItems();
+    const from = items.indexOf(grab.item);
+    const to = this.dropIndex(items, from, x, y);
+    if (from >= 0 && to !== from) {
+      this.moveTo(grab.item, to);
+      this.announce(this.getLabels().moved, grab.item);
+    }
+  }
+
+  //#endregion
+
   //#region EVENTS
 
   /** The item of an event on the item itself (not on an element in it), `null` for another target. */
@@ -349,7 +531,8 @@ export class DSSortable {
   @Listen('keydown')
   keyDownHandler(event: KeyboardEvent) {
     const item = this.ownItem(event.target);
-    if (!item || event.altKey || event.ctrlKey || event.metaKey) {
+    // While a pointer drags, the keys do not move the item (Escape, which cancels the drag, is the drag's).
+    if (!item || event.altKey || event.ctrlKey || event.metaKey || this.grab?.isPointer) {
       return;
     }
 
@@ -415,11 +598,35 @@ export class DSSortable {
     }
   }
 
-  /** The focus leaves the item picked up (Tab, a click elsewhere): it is dropped where it is. */
+  /** The focus leaves the item picked up with the keyboard (Tab, a click elsewhere): it is dropped where it is. */
   @Listen('focusout')
   focusOutHandler(event: FocusEvent) {
-    if (this.grab && event.target === this.grab.item) {
+    if (this.grab && !this.grab.isPointer && event.target === this.grab.item) {
       this.drop();
+    }
+  }
+
+  @Listen('pointerdown')
+  pointerDownHandler(event: PointerEvent) {
+    const item = this.drag ? this.pressedItem(event.target as Element) : null;
+    if (item) {
+      this.dragger?.down(event, item);
+    }
+  }
+
+  /** Once a finger drags, it no longer scrolls. */
+  @Listen('touchmove', { passive: false })
+  touchMoveHandler(event: TouchEvent) {
+    if (this.dragger?.isDragging && event.cancelable) {
+      event.preventDefault();
+    }
+  }
+
+  /** The long press of a finger drags: no menu of the system. */
+  @Listen('contextmenu')
+  contextMenuHandler(event: MouseEvent) {
+    if (this.dragger?.isTouchPress || this.dragger?.isDragging) {
+      event.preventDefault();
     }
   }
 
@@ -435,7 +642,9 @@ export class DSSortable {
           ...toClassList('ds-sortable', this.mods),
           [`--${orientation}`]: true,
           '--buttons': !!this.buttons,
+          '--drag': !!this.drag,
           '--sorting': this.isSorting,
+          '--dragging': this.isDragging,
         }}
         role="list"
         aria-label={label || undefined}

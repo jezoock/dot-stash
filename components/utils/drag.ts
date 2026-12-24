@@ -1,25 +1,41 @@
-import { DS_TREE_DRAG_THRESHOLD, DS_TREE_LONG_PRESS_DELAY, DS_TREE_LONG_PRESS_SLOP, DS_TREE_SCROLL_EDGE, DS_TREE_SCROLL_STEP } from './tree.constants';
-
 /**
- * The drag of the nodes of ds-tree with pointer events (not the HTML drag and drop, which the web views of desktop shells
- * may take for themselves): a mouse or a pen drags after a few pixels, a finger after a long press (before it, it scrolls).
- * It scrolls the scrolled part around the tree near its top and bottom. Escape cancels it.
+ * The drag of the parts of a component with pointer events (not the HTML drag and drop, which the web views of desktop
+ * shells may take for themselves): a mouse or a pen drags after a few pixels, a finger after a long press (before it, it
+ * scrolls). It scrolls the scrolled part around the component, and the page, near their edges. Escape, a `pointercancel`
+ * or the loss of the capture of the pointer cancels it. Used by ds-tree and ds-sortable.
  */
 
-export interface DSTreeDragHandlers {
-  /** A drag of the node starts: `false` when it cannot be dragged. */
-  start: (key: string) => boolean;
+/** What a drag does: the component answers each step. `T` is what a press is on (a key, an element). */
+export interface PointerDragHandlers<T> {
+  /** A drag of the part starts: `false` when it cannot be dragged. */
+  start: (target: T) => boolean;
   /** The pointer is over a point of the viewport. */
   over: (x: number, y: number) => void;
   /** The pointer is released: drops where it was last. */
   drop: () => void;
   cancel: () => void;
-  /** A finger was released after a long press, without moving. */
-  longPress: (key: string, x: number, y: number) => void;
+  /** A finger was released after a long press, without moving (without it: a drop where the drag started). */
+  longPress?: (target: T, x: number, y: number) => void;
 }
 
-interface Press {
-  key: string;
+/** The distances and delays of a drag. */
+export interface PointerDragOptions {
+  /** The distance, in px, a mouse or a pen moves before a drag starts. */
+  threshold: number;
+  /** The time, in ms, a finger stays on a part before a drag starts: until then, it scrolls the page. */
+  longPressDelay: number;
+  /** The distance, in px, a finger may move during the long press; further, it scrolls. */
+  longPressSlop: number;
+  /** The distance, in px, from the edges of the scrolled part (and of the viewport) at which a drag scrolls it. */
+  scrollEdge: number;
+  /** The largest distance, in px, a drag scrolls at each frame. */
+  scrollStep: number;
+  /** The directions a drag scrolls in: `y` (vertically, by default), `x` (horizontally), or both. */
+  axes?: readonly ('x' | 'y')[];
+}
+
+interface Press<T> {
+  target: T;
   pointerId: number;
   isTouch: boolean;
   startX: number;
@@ -31,11 +47,14 @@ interface Press {
   timer?: ReturnType<typeof setTimeout>;
 }
 
-/** The first ancestor of an element (or the element) that scrolls vertically, the document otherwise. */
-const getScrollContainer = (element: Element): Element => {
+const isDocument = (element: Element) => element === document.scrollingElement || element === document.documentElement;
+
+/** The first ancestor of an element (or the element) that scrolls in a direction, the document otherwise. */
+const getScrollContainer = (element: Element, axis: 'x' | 'y'): Element => {
   let current: Element | null = element;
   while (current && current !== document.body && current !== document.documentElement) {
-    if (current.scrollHeight > current.clientHeight && /auto|scroll/.test(getComputedStyle(current).overflowY)) {
+    const overflows = axis === 'y' ? current.scrollHeight > current.clientHeight : current.scrollWidth > current.clientWidth;
+    if (overflows && /auto|scroll/.test(getComputedStyle(current)[axis === 'y' ? 'overflowY' : 'overflowX'])) {
       return current;
     }
     // Out of a shadow tree: its host.
@@ -44,16 +63,17 @@ const getScrollContainer = (element: Element): Element => {
   return document.scrollingElement ?? document.documentElement;
 };
 
-export class DSTreeDrag {
-  private press: Press | null = null;
+export class PointerDrag<T> {
+  private press: Press<T> | null = null;
   private frame: number | undefined;
 
   constructor(
     private host: HTMLElement,
-    private handlers: DSTreeDragHandlers,
+    private handlers: PointerDragHandlers<T>,
+    private options: PointerDragOptions,
   ) {}
 
-  /** Whether a pointer is down on a node, dragging or not yet. */
+  /** Whether a pointer is down on a part, dragging or not yet. */
   get isPressed(): boolean {
     return !!this.press;
   }
@@ -66,13 +86,13 @@ export class DSTreeDrag {
     return !!this.press?.isDragging;
   }
 
-  /** A pointer goes down on the row of a node. */
-  down(event: PointerEvent, key: string) {
+  /** A pointer goes down on a part. */
+  down(event: PointerEvent, target: T) {
     if (this.press || event.button > 0 || event.isPrimary === false) {
       return;
     }
-    const press: Press = {
-      key,
+    const press: Press<T> = {
+      target,
       pointerId: event.pointerId,
       isTouch: event.pointerType === 'touch',
       startX: event.clientX,
@@ -89,7 +109,7 @@ export class DSTreeDrag {
     window.addEventListener('keydown', this.keyDown, true);
     window.addEventListener('selectstart', this.preventSelection, true);
     if (press.isTouch) {
-      press.timer = setTimeout(() => this.begin(), DS_TREE_LONG_PRESS_DELAY);
+      press.timer = setTimeout(() => this.begin(), this.options.longPressDelay);
     }
   }
 
@@ -107,7 +127,7 @@ export class DSTreeDrag {
     if (!press || press.isDragging) {
       return;
     }
-    if (!this.handlers.start(press.key)) {
+    if (!this.handlers.start(press.target)) {
       this.end();
       return;
     }
@@ -115,6 +135,7 @@ export class DSTreeDrag {
     try {
       // The events of the pointer come to the page even out of the window, or over a frame.
       this.host.setPointerCapture?.(press.pointerId);
+      this.host.addEventListener('lostpointercapture', this.lose);
     } catch {
       // The pointer is gone (a synthetic event).
     }
@@ -136,12 +157,12 @@ export class DSTreeDrag {
 
     if (!press.isDragging) {
       if (press.isTouch) {
-        if (distance > DS_TREE_LONG_PRESS_SLOP) {
+        if (distance > this.options.longPressSlop) {
           this.end();
         }
         return;
       }
-      if (distance < DS_TREE_DRAG_THRESHOLD) {
+      if (distance < this.options.threshold) {
         return;
       }
       this.begin();
@@ -149,7 +170,7 @@ export class DSTreeDrag {
         return;
       }
     }
-    press.hasMoved = press.hasMoved || distance >= DS_TREE_DRAG_THRESHOLD;
+    press.hasMoved = press.hasMoved || distance >= this.options.threshold;
     event.preventDefault();
     this.handlers.over(press.x, press.y);
     this.scroll();
@@ -165,20 +186,27 @@ export class DSTreeDrag {
       return;
     }
     this.swallowClick();
-    if (press.isTouch && !press.hasMoved) {
+    if (press.isTouch && !press.hasMoved && this.handlers.longPress) {
       this.handlers.cancel();
-      this.handlers.longPress(press.key, press.x, press.y);
+      this.handlers.longPress(press.target, press.x, press.y);
     } else {
       this.handlers.over(event.clientX, event.clientY);
       this.handlers.drop();
     }
   };
 
-  /** A drag out of the tree selects no text of the page. */
+  /** A drag out of the component selects no text of the page. */
   private preventSelection = (event: Event) => event.preventDefault();
 
   private abort = (event: PointerEvent) => {
     if (event.pointerId === this.press?.pointerId) {
+      this.cancel();
+    }
+  };
+
+  /** The capture of the pointer taken from the component (by the page, or the browser): the drag is cancelled. */
+  private lose = (event: PointerEvent) => {
+    if (event.target === this.host && event.pointerId === this.press?.pointerId) {
       this.cancel();
     }
   };
@@ -188,7 +216,7 @@ export class DSTreeDrag {
       return;
     }
     if (this.isDragging) {
-      // The key cancels the drag only: not a dialog around the tree.
+      // The key cancels the drag only: not a dialog around the component.
       event.preventDefault();
       event.stopPropagation();
       this.swallowClick();
@@ -196,7 +224,7 @@ export class DSTreeDrag {
     this.cancel();
   };
 
-  /** The release of a drag is not a click (it would select the node). */
+  /** The release of a drag is not a click (it would select a node, press a button). */
   private swallowClick() {
     const swallow = (event: Event) => {
       event.preventDefault();
@@ -220,40 +248,55 @@ export class DSTreeDrag {
     }
   }
 
-  /** How far a drag at the last point scrolls at each frame: nothing away from the edges. */
-  private scrollStep(container: Element): number {
-    const isDocument = container === document.scrollingElement || container === document.documentElement;
-    const box = isDocument ? { top: 0, bottom: window.innerHeight } : container.getBoundingClientRect();
-    const { y } = this.press;
-    const top = Math.max(box.top, 0);
-    const bottom = Math.min(box.bottom, window.innerHeight);
-    const depth = y < top + DS_TREE_SCROLL_EDGE ? y - top - DS_TREE_SCROLL_EDGE : y > bottom - DS_TREE_SCROLL_EDGE ? y - bottom + DS_TREE_SCROLL_EDGE : 0;
+  /** How far a drag at the last point scrolls a scrolled part at each frame in a direction: nothing away from its edges. */
+  private scrollStep(container: Element, axis: 'x' | 'y'): number {
+    const { scrollEdge, scrollStep } = this.options;
+    const size = axis === 'y' ? window.innerHeight : window.innerWidth;
+    const box = isDocument(container) ? { top: 0, bottom: size, left: 0, right: size } : container.getBoundingClientRect();
+    const point = axis === 'y' ? this.press.y : this.press.x;
+    const start = Math.max(axis === 'y' ? box.top : box.left, 0);
+    const end = Math.min(axis === 'y' ? box.bottom : box.right, size);
+    const depth = point < start + scrollEdge ? point - start - scrollEdge : point > end - scrollEdge ? point - end + scrollEdge : 0;
 
-    return Math.sign(depth) * Math.ceil(Math.min(Math.abs(depth) / DS_TREE_SCROLL_EDGE, 1) * DS_TREE_SCROLL_STEP);
+    return Math.sign(depth) * Math.ceil(Math.min(Math.abs(depth) / scrollEdge, 1) * scrollStep);
+  }
+
+  /** The scrolled parts in each direction: the one around the component, then the page (the viewport). */
+  private getScrollTargets(): [Element, 'x' | 'y'][] {
+    const page = document.scrollingElement ?? document.documentElement;
+    return (this.options.axes ?? ['y']).flatMap(axis => {
+      const container = getScrollContainer(this.host, axis);
+      return (container === page ? [page] : [container, page]).map(element => [element, axis] as [Element, 'x' | 'y']);
+    });
   }
 
   private scroll() {
     if (this.frame !== undefined || !this.isDragging) {
       return;
     }
-    const container = getScrollContainer(this.host);
+    const targets = this.getScrollTargets();
     const step = () => {
       this.frame = undefined;
       if (!this.isDragging) {
         return;
       }
-      const distance = this.scrollStep(container);
-      const before = container.scrollTop;
-      if (distance) {
-        container.scrollTop += distance;
+      let hasScrolled = false;
+      for (const [container, axis] of targets) {
+        const distance = this.scrollStep(container, axis);
+        const property = axis === 'y' ? 'scrollTop' : 'scrollLeft';
+        const before = container[property];
+        if (distance) {
+          container[property] += distance;
+        }
+        hasScrolled = hasScrolled || container[property] !== before;
       }
-      // At an end of the scrolled part, the loop stops until the pointer moves again.
-      if (container.scrollTop !== before) {
+      // At an end of the scrolled parts, the loop stops until the pointer moves again.
+      if (hasScrolled) {
         this.handlers.over(this.press.x, this.press.y);
         this.frame = requestAnimationFrame(step);
       }
     };
-    if (this.scrollStep(container)) {
+    if (targets.some(([container, axis]) => this.scrollStep(container, axis))) {
       this.frame = requestAnimationFrame(step);
     }
   }
@@ -268,6 +311,7 @@ export class DSTreeDrag {
       cancelAnimationFrame(this.frame);
       this.frame = undefined;
     }
+    this.host.removeEventListener('lostpointercapture', this.lose);
     try {
       this.host.releasePointerCapture?.(press.pointerId);
     } catch {

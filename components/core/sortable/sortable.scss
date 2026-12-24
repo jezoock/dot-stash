@@ -1,6 +1,7 @@
 // The structure of ds-sortable: its items in a column (or a row that wraps, `--horizontal`), `--ds-sortable-gap` apart;
-// with `buttons`, each item a row of its content and its buttons, at its end. The live region is hidden on the screen and
-// read (visually hidden, as the counter of ds-field). The look (the items, the item picked up, the buttons) is the
+// with `buttons`, each item a row of its content and its buttons, at its end; with `drag`, no menu of the system on a long
+// press of a handle, and no text selected while a pointer drags. The live region is hidden on the screen and read
+// (visually hidden, as the counter of ds-field). The look (the items, the item picked up, the buttons, the cursors) is the
 // theme's (components/_sortable.scss).
 
 /**
@@ -28,6 +29,16 @@
     display: flex;
     align-items: center;
     gap: var(--ds-sortable-gap, 0);
+  }
+
+  // A long press of a finger on a handle drags the item: no menu of the system for its text or its link.
+  &__handle {
+    -webkit-touch-callout: none;
+  }
+
+  &.--dragging {
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   &__actions {

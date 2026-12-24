@@ -1162,8 +1162,11 @@ export namespace Components {
      * item that has the focus is picked up with Space or Enter, moved with the arrow keys (Up and Down; Left and Right,
      * `horizontal`, reversed from right to left), Home and End, dropped with Space or Enter, or put back with Escape (Tab, or
      * a click elsewhere, drops it). With `buttons`, each item also gets two buttons that move it one place back or forward,
-     * for the pointer and the touch. Each move is told by a polite live region (`labels`: "Netflix moved to position 2 of
-     * 5"), and each order the user commits (a drop, a button) emits `orderChange`, with the keys in their new order.
+     * for the pointer and the touch. With `drag`, an item is dragged with a pointer (a mouse, a pen: after a few pixels) or a
+     * finger (after a long press), by its handle (`handle`) or by itself but its interactive and editable parts; the others
+     * move around it as it goes, and Escape puts it back. Each move is told by a polite live region (`labels`: "Netflix
+     * moved to position 2 of 5"), and each order the user commits (a drop, a button) emits `orderChange`, with the keys in
+     * their new order.
      * The list is a WAI-ARIA `list` (named by `label`) of `listitem` elements, each in the Tab order and described by the
      * instructions of the keyboard. The list moves the items in the page (their order in the DOM is the order shown and
      * read), never the one that has the focus: the focus stays on it.
@@ -1174,6 +1177,16 @@ export namespace Components {
           * @default false
          */
         "buttons": boolean;
+        /**
+          * The items are dragged with a pointer (a mouse, a pen) or a finger (a long press), in the list only.
+          * @default false
+         */
+        "drag": boolean;
+        /**
+          * A CSS selector of the handle of the items (`drag`): an item that has one is dragged by it only; else, by itself.
+          * @default '[data-sortable-handle]'
+         */
+        "handle": string;
         /**
           * The name of the list (`aria-label`): what the items are ("Order of the services").
          */
@@ -2293,8 +2306,11 @@ declare global {
      * item that has the focus is picked up with Space or Enter, moved with the arrow keys (Up and Down; Left and Right,
      * `horizontal`, reversed from right to left), Home and End, dropped with Space or Enter, or put back with Escape (Tab, or
      * a click elsewhere, drops it). With `buttons`, each item also gets two buttons that move it one place back or forward,
-     * for the pointer and the touch. Each move is told by a polite live region (`labels`: "Netflix moved to position 2 of
-     * 5"), and each order the user commits (a drop, a button) emits `orderChange`, with the keys in their new order.
+     * for the pointer and the touch. With `drag`, an item is dragged with a pointer (a mouse, a pen: after a few pixels) or a
+     * finger (after a long press), by its handle (`handle`) or by itself but its interactive and editable parts; the others
+     * move around it as it goes, and Escape puts it back. Each move is told by a polite live region (`labels`: "Netflix
+     * moved to position 2 of 5"), and each order the user commits (a drop, a button) emits `orderChange`, with the keys in
+     * their new order.
      * The list is a WAI-ARIA `list` (named by `label`) of `listitem` elements, each in the Tab order and described by the
      * instructions of the keyboard. The list moves the items in the page (their order in the DOM is the order shown and
      * read), never the one that has the focus: the focus stays on it.
@@ -3593,8 +3609,11 @@ declare namespace LocalJSX {
      * item that has the focus is picked up with Space or Enter, moved with the arrow keys (Up and Down; Left and Right,
      * `horizontal`, reversed from right to left), Home and End, dropped with Space or Enter, or put back with Escape (Tab, or
      * a click elsewhere, drops it). With `buttons`, each item also gets two buttons that move it one place back or forward,
-     * for the pointer and the touch. Each move is told by a polite live region (`labels`: "Netflix moved to position 2 of
-     * 5"), and each order the user commits (a drop, a button) emits `orderChange`, with the keys in their new order.
+     * for the pointer and the touch. With `drag`, an item is dragged with a pointer (a mouse, a pen: after a few pixels) or a
+     * finger (after a long press), by its handle (`handle`) or by itself but its interactive and editable parts; the others
+     * move around it as it goes, and Escape puts it back. Each move is told by a polite live region (`labels`: "Netflix
+     * moved to position 2 of 5"), and each order the user commits (a drop, a button) emits `orderChange`, with the keys in
+     * their new order.
      * The list is a WAI-ARIA `list` (named by `label`) of `listitem` elements, each in the Tab order and described by the
      * instructions of the keyboard. The list moves the items in the page (their order in the DOM is the order shown and
      * read), never the one that has the focus: the focus stays on it.
@@ -3605,6 +3624,16 @@ declare namespace LocalJSX {
           * @default false
          */
         "buttons"?: boolean;
+        /**
+          * The items are dragged with a pointer (a mouse, a pen) or a finger (a long press), in the list only.
+          * @default false
+         */
+        "drag"?: boolean;
+        /**
+          * A CSS selector of the handle of the items (`drag`): an item that has one is dragged by it only; else, by itself.
+          * @default '[data-sortable-handle]'
+         */
+        "handle"?: string;
         /**
           * The name of the list (`aria-label`): what the items are ("Order of the services").
          */
@@ -4286,6 +4315,8 @@ declare namespace LocalJSX {
         "label": string;
         "orientation": DSSortableOrientation;
         "buttons": boolean;
+        "drag": boolean;
+        "handle": string;
         "labels": DSSortableLabels | string;
         "mods": string | string[];
     }
@@ -4700,8 +4731,11 @@ declare module "@stencil/core" {
              * item that has the focus is picked up with Space or Enter, moved with the arrow keys (Up and Down; Left and Right,
              * `horizontal`, reversed from right to left), Home and End, dropped with Space or Enter, or put back with Escape (Tab, or
              * a click elsewhere, drops it). With `buttons`, each item also gets two buttons that move it one place back or forward,
-             * for the pointer and the touch. Each move is told by a polite live region (`labels`: "Netflix moved to position 2 of
-             * 5"), and each order the user commits (a drop, a button) emits `orderChange`, with the keys in their new order.
+             * for the pointer and the touch. With `drag`, an item is dragged with a pointer (a mouse, a pen: after a few pixels) or a
+             * finger (after a long press), by its handle (`handle`) or by itself but its interactive and editable parts; the others
+             * move around it as it goes, and Escape puts it back. Each move is told by a polite live region (`labels`: "Netflix
+             * moved to position 2 of 5"), and each order the user commits (a drop, a button) emits `orderChange`, with the keys in
+             * their new order.
              * The list is a WAI-ARIA `list` (named by `label`) of `listitem` elements, each in the Tab order and described by the
              * instructions of the keyboard. The list moves the items in the page (their order in the DOM is the order shown and
              * read), never the one that has the focus: the focus stays on it.
