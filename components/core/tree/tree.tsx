@@ -2,8 +2,17 @@ import { Component, Element, Event, EventEmitter, forceUpdate, h, Host, Listen, 
 import { formatLabel, formatPluralLabel } from '../../utils/labels';
 import { fromJSON, toClassList } from '../../utils/props';
 import uuid from '../../utils/uuid';
-import { DS_TREE_DRAG_EXPAND_DELAY, DS_TREE_TYPE_AHEAD_DELAY, DSTreeDefaultLabels } from './tree.constants';
-import { DSTreeDrag } from './tree.drag';
+import { PointerDrag } from '../../utils/drag';
+import {
+  DS_TREE_DRAG_EXPAND_DELAY,
+  DS_TREE_DRAG_THRESHOLD,
+  DS_TREE_LONG_PRESS_DELAY,
+  DS_TREE_LONG_PRESS_SLOP,
+  DS_TREE_SCROLL_EDGE,
+  DS_TREE_SCROLL_STEP,
+  DS_TREE_TYPE_AHEAD_DELAY,
+  DSTreeDefaultLabels,
+} from './tree.constants';
 import { buildTreeModel, DSTreeEntry, DSTreeModel, DSTreeMove, foldText, getMovableKeys, getNearestKey, getShownEntries, isShown, resolveMove } from './tree.model';
 import {
   DSTreeDropPosition,
@@ -136,7 +145,7 @@ export class DSTree {
   private isRendering = false;
   private needsInputFocus = false;
   private afterRender: (() => void)[] = [];
-  private drag: DSTreeDrag | undefined;
+  private drag: PointerDrag<string> | undefined;
 
   //#region DATA
 
@@ -236,13 +245,23 @@ export class DSTree {
   //#region LIFECYCLE
 
   connectedCallback() {
-    this.drag ??= new DSTreeDrag(this.host, {
-      start: key => this.startDrag(key),
-      over: (x, y) => this.dragOver(x, y),
-      drop: () => this.drop(),
-      cancel: () => this.cancelDrag(),
-      longPress: (key, x, y) => this.itemContextMenu.emit({ key, x, y }),
-    });
+    this.drag ??= new PointerDrag<string>(
+      this.host,
+      {
+        start: key => this.startDrag(key),
+        over: (x, y) => this.dragOver(x, y),
+        drop: () => this.drop(),
+        cancel: () => this.cancelDrag(),
+        longPress: (key, x, y) => this.itemContextMenu.emit({ key, x, y }),
+      },
+      {
+        threshold: DS_TREE_DRAG_THRESHOLD,
+        longPressDelay: DS_TREE_LONG_PRESS_DELAY,
+        longPressSlop: DS_TREE_LONG_PRESS_SLOP,
+        scrollEdge: DS_TREE_SCROLL_EDGE,
+        scrollStep: DS_TREE_SCROLL_STEP,
+      },
+    );
   }
 
   componentWillLoad() {

@@ -488,6 +488,33 @@ describe('ds-tree in a browser', () => {
       expect(events.filter(([type]) => type === 'itemMove')).toHaveLength(1);
     });
 
+    it('scrolls the page too near the bottom of the viewport', async () => {
+      const many = Array.from({ length: 60 }, (_, index) => ({ key: `n${index}`, label: `Node ${index}` }));
+      const { events } = await setup('movable', many, 'height: 300px; overflow: auto');
+      document.body.append(Object.assign(document.createElement('div'), { style: 'height: 2000px' }));
+      const [x] = point('n1');
+
+      await dragTo('n1', [x, window.innerHeight - 5]);
+      await expect.poll(() => window.scrollY, { timeout: 3000 }).toBeGreaterThan(100);
+      await userEvent.keyboard('{Escape}');
+      await mouse.up();
+      expect(events.filter(([type]) => type === 'itemMove')).toEqual([]);
+      window.scrollTo(0, 0);
+    });
+
+    it('the loss of the capture of the pointer cancels the drag', async () => {
+      const { events } = await setup('movable');
+      const pointers = recordEvents(document.querySelector('ds-tree'), ['pointerdown'], event => (event as PointerEvent).pointerId);
+
+      await dragTo('sales', point('ops'));
+      document.querySelector('ds-tree').releasePointerCapture(pointers[0]);
+      await mouse.move(...point('ops', 0.4));
+      await expect.poll(() => status()).toBe('Move of Sales cancelled.');
+      await expect.poll(() => document.querySelector('.--drop-inside, .--dragging')).toBeNull();
+      await mouse.up();
+      expect(events.filter(([type]) => type === 'itemMove')).toEqual([]);
+    });
+
     it('several selected nodes move together', async () => {
       const { tree, events } = await setup('movable multiple');
       tree.selected = ['ops', 'sales'];

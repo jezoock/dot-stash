@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import './sortable';
 import { keydown, renderPage, trackFocus } from '../../../test/helpers';
 
-type Sortable = HTMLElement & { label: string; orientation: string; buttons: boolean; labels: string | object };
+type Sortable = HTMLElement & { label: string; orientation: string; buttons: boolean; drag: boolean; handle: string; labels: string | object };
 
 const LIST = `
   <ds-sortable label="Services">
@@ -212,6 +212,101 @@ describe('ds-sortable', () => {
       sortable.buttons = false;
       await page.waitForChanges();
       expect(sortable.querySelectorAll('.ds-sortable__actions').length).toBe(0);
+    });
+  });
+
+  describe('drag', () => {
+    const HANDLES = `
+      <ds-sortable drag>
+        <div data-key="a"><span data-sortable-handle>⠿</span> A</div>
+        <div data-key="b">B <span class="grip">⠿</span></div>
+        <div data-key="c">C
+          <ds-sortable drag><div data-key="c1"><span data-sortable-handle>⠿</span> C1</div></ds-sortable>
+        </div>
+      </ds-sortable>`;
+
+    it('off by default: no class, no handle', async () => {
+      const { sortable } = await render();
+
+      expect(sortable).not.toHaveClass('--drag');
+      expect(sortable.drag).toBe(false);
+      expect(sortable.querySelector('.ds-sortable__handle')).toBeNull();
+    });
+
+    it('marks the handle of each item (data-sortable-handle), else the item itself; not the handles of a nested list', async () => {
+      const { sortable, item } = await render(HANDLES);
+      const handles = () =>
+        ['a', 'b', 'c', 'c1']
+          .map(key => sortable.querySelector(`[data-key="${key}"]`))
+          .map(each =>
+            each.classList.contains('ds-sortable__handle') ? 'item' : Array.from(each.children).find(child => child.classList.contains('ds-sortable__handle'))?.className,
+          );
+
+      expect(sortable).toHaveClasses(['ds-sortable', '--vertical', '--drag']);
+      expect(sortable.getAttribute('drag')).toBe('');
+      expect(handles()).toEqual(['ds-sortable__handle', 'item', 'item', 'ds-sortable__handle']);
+      expect(item('c').querySelector('[data-key="c1"] [data-sortable-handle]')).toHaveClass('ds-sortable__handle');
+    });
+
+    it('handle: a selector of the page; drag removed: no handle', async () => {
+      const { page, sortable, item } = await render(HANDLES);
+
+      sortable.handle = '.grip';
+      await page.waitForChanges();
+      expect(item('a').classList.contains('ds-sortable__handle')).toBe(true);
+      expect(item('a').querySelector('[data-sortable-handle]')).not.toHaveClass('ds-sortable__handle');
+      expect(item('b').querySelector('.grip')).toHaveClass('ds-sortable__handle');
+
+      sortable.drag = false;
+      await page.waitForChanges();
+      expect(sortable).not.toHaveClass('--drag');
+      // The nested list keeps its own.
+      expect(Array.from(sortable.querySelectorAll('.ds-sortable__handle')).map(each => each.closest('[data-key]').getAttribute('data-key'))).toEqual(['c1']);
+    });
+
+    it('listens to touchmove (not passive, to stop the scrolling of a drag) with drag only', async () => {
+      const { page, sortable } = await render();
+      const touchCalls = (spy: { mock: { calls: unknown[][] } }) => spy.mock.calls.filter(([type]) => type === 'touchmove');
+      const add = vi.spyOn(sortable, 'addEventListener');
+      const remove = vi.spyOn(sortable, 'removeEventListener');
+
+      // Connected again without drag: no listener.
+      const parent = sortable.parentElement;
+      sortable.remove();
+      parent.append(sortable);
+      await page.waitForChanges();
+      expect(touchCalls(add)).toEqual([]);
+
+      sortable.drag = true;
+      await page.waitForChanges();
+      expect(touchCalls(add)).toEqual([['touchmove', expect.any(Function), { passive: false }]]);
+      sortable.drag = false;
+      await page.waitForChanges();
+      expect(touchCalls(remove)).toEqual([['touchmove', touchCalls(add)[0][1]]]);
+    });
+
+    it('an item that is a field or editable itself: no handle', async () => {
+      const { item } = await render('<ds-sortable drag><p data-key="a" contenteditable="true">A</p><div data-key="b">B</div></ds-sortable>');
+
+      expect(item('a')).not.toHaveClass('ds-sortable__handle');
+      expect(item('b')).toHaveClass('ds-sortable__handle');
+    });
+
+    it('an invalid handle: an error, and the items themselves', async () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const { item } = await render('<ds-sortable drag handle="[x"><div data-key="a">A</div></ds-sortable>');
+
+      expect(error).toHaveBeenCalledWith('[ds-sortable] handle is not a valid selector', '[x');
+      expect(item('a')).toHaveClass('ds-sortable__handle');
+    });
+
+    it('removed: the handles lose their class', async () => {
+      const { page, sortable, items } = await render(HANDLES);
+      const children = items();
+
+      sortable.remove();
+      await page.waitForChanges();
+      expect(children.flatMap(child => [child, ...Array.from(child.querySelectorAll('*'))]).filter(each => each.classList.contains('ds-sortable__handle'))).toEqual([]);
     });
   });
 
