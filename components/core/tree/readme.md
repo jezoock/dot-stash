@@ -191,7 +191,7 @@ ds-tree {
 - A node cannot be moved to the level above by dragging sideways: drop it before or after a node of that level, or under the tree for the end of the top level.
 - Firefox, Safari and the screen readers are not verified yet (see [Browser support](../../../README.md#browser-support)).
 
-**New**: `ds-tree` is new in 0.5.0. **Changed** in 0.6.0: a drag scrolls the page too near the top and bottom of the viewport, and the loss of the capture of the pointer cancels it (the drag is the one of `ds-sortable`, `components/utils/drag.ts`).
+**New**: `ds-tree` is new in 0.5.0. **Changed** in 0.6.0: a drag scrolls the page too near the top and bottom of the viewport (at once under `scroll-behavior: smooth`), no HTML drag of an image or a link starts during a press, and the loss of the capture of the pointer cancels it (the drag is the one of `ds-sortable`, `components/utils/drag.ts`).
 
 <!-- Auto Generated Below -->
 

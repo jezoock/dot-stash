@@ -264,6 +264,34 @@ describe('ds-sortable', () => {
       expect(Array.from(sortable.querySelectorAll('.ds-sortable__handle')).map(each => each.closest('[data-key]').getAttribute('data-key'))).toEqual(['c1']);
     });
 
+    it('listens to touchmove (not passive, to stop the scrolling of a drag) with drag only', async () => {
+      const { page, sortable } = await render();
+      const touchCalls = (spy: { mock: { calls: unknown[][] } }) => spy.mock.calls.filter(([type]) => type === 'touchmove');
+      const add = vi.spyOn(sortable, 'addEventListener');
+      const remove = vi.spyOn(sortable, 'removeEventListener');
+
+      // Connected again without drag: no listener.
+      const parent = sortable.parentElement;
+      sortable.remove();
+      parent.append(sortable);
+      await page.waitForChanges();
+      expect(touchCalls(add)).toEqual([]);
+
+      sortable.drag = true;
+      await page.waitForChanges();
+      expect(touchCalls(add)).toEqual([['touchmove', expect.any(Function), { passive: false }]]);
+      sortable.drag = false;
+      await page.waitForChanges();
+      expect(touchCalls(remove)).toEqual([['touchmove', touchCalls(add)[0][1]]]);
+    });
+
+    it('an item that is a field or editable itself: no handle', async () => {
+      const { item } = await render('<ds-sortable drag><p data-key="a" contenteditable="true">A</p><div data-key="b">B</div></ds-sortable>');
+
+      expect(item('a')).not.toHaveClass('ds-sortable__handle');
+      expect(item('b')).toHaveClass('ds-sortable__handle');
+    });
+
     it('an invalid handle: an error, and the items themselves', async () => {
       const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
       const { item } = await render('<ds-sortable drag handle="[x"><div data-key="a">A</div></ds-sortable>');
