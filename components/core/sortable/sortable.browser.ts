@@ -187,6 +187,16 @@ describe('ds-sortable in a browser', () => {
     });
   });
 
+  it('the chevrons of the buttons: up and down in a column, left and right in a row', async () => {
+    await mount(`${LIST('buttons')}${LIST('buttons orientation="horizontal"').replace(/data-key="/g, 'data-key="h-')}`);
+    const mask = (selector: string) => getComputedStyle(document.querySelector(selector), '::before').maskImage;
+
+    expect(mask('[data-key="plex"] .--before')).toMatch(/^url\(/);
+    expect(mask('[data-key="plex"] .--before')).not.toBe(mask('[data-key="h-plex"] .--before'));
+    expect(mask('[data-key="plex"] .--after')).not.toBe(mask('[data-key="h-plex"] .--after'));
+    expect(mask('[data-key="plex"] .--before')).not.toBe(mask('[data-key="plex"] .--after'));
+  });
+
   describe('drag with the mouse', () => {
     it('the item follows the pointer, the others move around it; each step told, the focus on it, orderChange once', async () => {
       await mount(`<div style="width: 300px">${LIST('drag')}</div>`);

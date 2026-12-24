@@ -72,23 +72,7 @@ ds-sortable {
   }
 }
 
-.ds-sortable.--horizontal // `drag`: the handle of each item (or the item itself) grabs; the whole list while a pointer drags. The fields and the
-// editable parts of an item dragged by itself keep their own cursor (a press there does not drag it).
-.ds-sortable__handle {
-  cursor: grab;
-}
-
-// Without specificity: the cursors of the page and of the theme (the move buttons) come first.
-:where(.ds-sortable__item.ds-sortable__handle) :where(button, input, select, textarea, [contenteditable]:not([contenteditable='false'])) {
-  cursor: auto;
-}
-
-.ds-sortable.--dragging,
-.ds-sortable.--dragging * {
-  cursor: grabbing;
-}
-
-.ds-sortable__move {
+.ds-sortable.--horizontal .ds-sortable__move {
   &.--before::before {
     @include ds-icon-content(angle-left);
   }
