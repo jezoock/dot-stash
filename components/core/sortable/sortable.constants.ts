@@ -61,6 +61,12 @@ export const DS_SORTABLE_INTERACTIVE = [
   '[role="textbox"]',
   '[role="combobox"]',
   '[role="menuitem"]',
+  '[role="menuitemcheckbox"]',
+  '[role="menuitemradio"]',
   '[role="option"]',
   '[role="tab"]',
+  '[role="treeitem"]',
+  '[role="searchbox"]',
+  '[role="scrollbar"]',
+  '[role="separator"][tabindex]',
 ].join(',');

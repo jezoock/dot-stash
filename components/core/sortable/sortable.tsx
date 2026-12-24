@@ -32,12 +32,17 @@ const setAttribute = (element: Element, name: string, value: string | null) => {
   }
 };
 
-/** The item being moved, with the keyboard or a pointer (`drag`): where it was when it was picked up. */
+/** The item being moved, with the keyboard or a pointer (`drag`), and the items when it was picked up. */
 interface Grab {
   item: HTMLElement;
-  from: number;
+  /** The items when it was picked up, in their order: the page may remove some of them during the move. */
+  order: HTMLElement[];
   isPointer?: boolean;
 }
+
+/** Whether a press on an element edits it or selects its text: a field, an editable element. */
+const isEditable = (element: Element) =>
+  !!(element as HTMLElement).isContentEditable || element.matches('input, select, textarea, [contenteditable]:not([contenteditable="false"])');
 
 /**
  * A list the user puts in order: each child of the list is an item, identified by its `data-key`. With the keyboard, an
@@ -97,6 +102,7 @@ export class DSSortable {
   private handles = new Map<HTMLElement, HTMLElement>();
   private observer: MutationObserver | undefined;
   private dragger: PointerDrag<HTMLElement> | undefined;
+  private hasTouchListener = false;
 
   @Watch('labels')
   @Watch('buttons')
@@ -111,7 +117,24 @@ export class DSSortable {
     if (!this.drag) {
       this.dragger?.cancel();
     }
+    this.syncTouchListener();
     this.sync();
+  }
+
+  /**
+   * The listener that stops the scrolling of a finger once it drags: not passive, so only with `drag` (it may delay the
+   * scrolling of the page), and there before a touch starts (iOS may ignore a listener added during a touch).
+   */
+  private syncTouchListener() {
+    const listen = !!this.drag && this.host.isConnected;
+    if (listen !== this.hasTouchListener) {
+      if (listen) {
+        this.host.addEventListener('touchmove', this.touchMoveHandler, { passive: false });
+      } else {
+        this.host.removeEventListener('touchmove', this.touchMoveHandler);
+      }
+      this.hasTouchListener = listen;
+    }
   }
 
   connectedCallback() {
@@ -147,6 +170,7 @@ export class DSSortable {
       });
       this.observer.observe(this.host, { childList: true, subtree: true, characterData: true });
     }
+    this.syncTouchListener();
     this.sync();
   }
 
@@ -156,6 +180,7 @@ export class DSSortable {
     this.grab = null;
     // A drag under way stops: its listeners and its timers with it.
     this.dragger?.cancel();
+    this.syncTouchListener();
     Array.from(this.items.keys()).forEach(item => this.release(item));
     this.instructions?.remove();
     this.status?.remove();
@@ -267,15 +292,18 @@ export class DSSortable {
     this.isDragging = !!this.grab?.isPointer;
   }
 
-  /** The handle of an item (`drag`): its first element that matches `handle` (not in a list nested in it), else the item. */
-  private findHandle(item: HTMLElement): HTMLElement {
+  /**
+   * The handle of an item (`drag`): its first element that matches `handle` (not in a list nested in it), else the item,
+   * unless the item is a field or editable itself (a press there edits it: no handle, no drag).
+   */
+  private findHandle(item: HTMLElement): HTMLElement | undefined {
     let candidates: HTMLElement[] = [];
     try {
       candidates = this.handle?.trim() ? Array.from(item.querySelectorAll<HTMLElement>(this.handle)) : [];
     } catch {
       console.error('[ds-sortable] handle is not a valid selector', this.handle);
     }
-    return candidates.find(candidate => candidate.closest('ds-sortable') === this.host) ?? item;
+    return candidates.find(candidate => candidate.closest('ds-sortable') === this.host) ?? (isEditable(item) ? undefined : item);
   }
 
   /** Marks the element a press drags in an item (`__handle`: its handle, or the item itself), with `drag`. */
@@ -373,16 +401,26 @@ export class DSSortable {
     this.status.textContent = this.status.textContent === text ? `${text}\u00a0` : text;
   }
 
+  /**
+   * The position (from 0) an item picked up would have now where it was picked up: after the items that were before it
+   * then and are still in the list (the page may have removed some of them since).
+   */
+  private originOf(grab: Grab): number {
+    const before = new Set(grab.order.slice(0, grab.order.indexOf(grab.item)));
+    return this.getItems().filter(other => before.has(other)).length;
+  }
+
   private emitChange(item: HTMLElement, from: number) {
     const items = this.getItems();
     const to = items.indexOf(item);
-    if (to !== from) {
+    if (to >= 0 && to !== from) {
       this.orderChange.emit({ keys: items.map(each => this.keyOf(each)), key: this.keyOf(item), from, to });
     }
   }
 
   private pickUp(item: HTMLElement) {
-    this.grab = { item, from: this.getItems().indexOf(item) };
+    const order = this.getItems();
+    this.grab = { item, order };
     this.sync();
     this.announce(this.getLabels().grabbed, item);
   }
@@ -395,7 +433,7 @@ export class DSSortable {
     this.grab = null;
     this.sync();
     this.announce(this.getLabels().dropped, grab.item);
-    this.emitChange(grab.item, grab.from);
+    this.emitChange(grab.item, this.originOf(grab));
   }
 
   private cancel() {
@@ -404,7 +442,8 @@ export class DSSortable {
       return;
     }
     this.grab = null;
-    this.moveTo(grab.item, grab.from);
+    // Back after the items that were before it, not to its old index: the page may have removed some of them.
+    this.moveTo(grab.item, this.originOf(grab));
     this.sync();
     this.announce(this.getLabels().cancelled, grab.item);
   }
@@ -430,29 +469,23 @@ export class DSSortable {
 
   /**
    * The item a press of a pointer drags (`drag`): an item of this list (not of a list nested in it), pressed on its handle,
-   * or, without a handle, anywhere but on its interactive and editable parts. `null` otherwise.
+   * or, without a handle, anywhere but on its interactive and editable parts. `null` otherwise. The path of the event goes
+   * into the shadow trees of the content (a field in a custom element is a field).
    */
-  private pressedItem(target: Element | null): HTMLElement | null {
-    if (!target || target.closest?.('ds-sortable') !== this.host) {
-      return null;
-    }
-    let item: Element | null = target;
-    while (item && item.parentElement !== this.host) {
-      item = item.parentElement;
-    }
-    const handle = item && this.handles.get(item as HTMLElement);
-    if (!handle) {
+  private pressedItem(event: Event): HTMLElement | null {
+    const path = (event.composedPath?.() ?? [event.target]).filter((node): node is HTMLElement => (node as Node).nodeType === Node.ELEMENT_NODE);
+    const index = path.findIndex(element => element.parentElement === this.host);
+    const item = path[index] as HTMLElement | undefined;
+    const handle = item && this.handles.get(item);
+    // In the item, from the element pressed up: a nested list there has the press.
+    const inside = path.slice(0, Math.max(index, 0));
+    if (!handle || inside.some(element => element.localName === 'ds-sortable')) {
       return null;
     }
     if (handle !== item) {
-      return handle.contains(target) ? (item as HTMLElement) : null;
+      return path.includes(handle) ? item : null;
     }
-    for (let element: Element | null = target; element && element !== item; element = element.parentElement) {
-      if (element.matches(DS_SORTABLE_INTERACTIVE) || (element as HTMLElement).isContentEditable) {
-        return null;
-      }
-    }
-    return item as HTMLElement;
+    return inside.some(element => element.matches(DS_SORTABLE_INTERACTIVE) || isEditable(element)) ? null : item;
   }
 
   private startDrag(item: HTMLElement): boolean {
@@ -467,7 +500,8 @@ export class DSSortable {
     if (!item.contains(document.activeElement)) {
       item.focus({ preventScroll: true });
     }
-    this.grab = { item, from: this.getItems().indexOf(item), isPointer: true };
+    const order = this.getItems();
+    this.grab = { item, order, isPointer: true };
     this.sync();
     this.announce(this.getLabels().grabbed, item);
     return true;
@@ -588,7 +622,8 @@ export class DSSortable {
   /** A click on the item itself without a pointer (`element.click()`: the button A of a game pad): picks it up, or drops it. */
   @Listen('click')
   clickHandler(event: MouseEvent) {
-    const item = this.ownItem(event.target);
+    // While a pointer drags, a click of a game pad does not pick up another item.
+    const item = this.grab?.isPointer ? null : this.ownItem(event.target);
     if (item && event.detail === 0) {
       if (this.grab?.item === item) {
         this.drop();
@@ -608,19 +643,18 @@ export class DSSortable {
 
   @Listen('pointerdown')
   pointerDownHandler(event: PointerEvent) {
-    const item = this.drag ? this.pressedItem(event.target as Element) : null;
+    const item = this.drag ? this.pressedItem(event) : null;
     if (item) {
       this.dragger?.down(event, item);
     }
   }
 
-  /** Once a finger drags, it no longer scrolls. */
-  @Listen('touchmove', { passive: false })
-  touchMoveHandler(event: TouchEvent) {
+  /** Once a finger drags, it no longer scrolls (`drag` only: see syncTouchListener()). */
+  private touchMoveHandler = (event: TouchEvent) => {
     if (this.dragger?.isDragging && event.cancelable) {
       event.preventDefault();
     }
-  }
+  };
 
   /** The long press of a finger drags: no menu of the system. */
   @Listen('contextmenu')

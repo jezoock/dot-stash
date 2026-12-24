@@ -396,19 +396,164 @@ describe('ds-sortable in a browser', () => {
       expect(item('arte').getBoundingClientRect().right).toBeLessThanOrEqual(item('plex').getBoundingClientRect().left);
     });
 
-    it('scrolls near the edges of the scrolled part', async () => {
-      const many = Array.from({ length: 30 }, (_, index) => `<div data-key="n${index}">Item ${index}</div>`).join('');
-      await mount(`<div style="width: 300px; height: 200px; overflow: auto"><ds-sortable label="Items" drag>${many}</ds-sortable></div>`);
-      const scroller = sortableOf().parentElement;
-      const box = scroller.getBoundingClientRect();
-      const changes = recordEvents(sortableOf(), ['orderChange'], event => (event as CustomEvent).detail.to);
+    for (const behavior of ['auto', 'smooth']) {
+      it(`scrolls near the edges of the scrolled part (scroll-behavior: ${behavior})`, async () => {
+        const many = Array.from({ length: 30 }, (_, index) => `<div data-key="n${index}">Item ${index}</div>`).join('');
+        await mount(`<div style="width: 300px; height: 200px; overflow: auto; scroll-behavior: ${behavior}"><ds-sortable label="Items" drag>${many}</ds-sortable></div>`);
+        const scroller = sortableOf().parentElement;
+        const box = scroller.getBoundingClientRect();
+        const changes = recordEvents(sortableOf(), ['orderChange'], event => (event as CustomEvent).detail.to);
 
-      await dragTo(item('n1'), [box.left + 50, box.bottom - 5]);
-      await expect.poll(() => scroller.scrollTop, { timeout: 3000 }).toBeGreaterThan(200);
-      await mouse.move(box.left + 50, box.top + 100);
+        await dragTo(item('n1'), [box.left + 50, box.bottom - 5]);
+        await expect.poll(() => scroller.scrollTop, { timeout: 3000 }).toBeGreaterThan(200);
+        await mouse.move(box.left + 50, box.top + 100);
+        await mouse.up();
+        expect(changes).toHaveLength(1);
+        expect(changes[0]).toBeGreaterThan(5);
+      });
+    }
+
+    it('from an image in an item, and a link item: the drag of the pointer, not the HTML drag', async () => {
+      const image = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20"/></svg>')}`;
+      await mount(`
+        <ds-sortable label="Links" drag style="width: 300px">
+          <div data-key="a" data-label="A"><img src="${image}" alt="" width="40" height="20"> A</div>
+          <a href="#b" data-key="b" style="display: block">B</a>
+          <div data-key="c" data-label="C">C</div>
+        </ds-sortable>`);
+      const changes = recordEvents(sortableOf(), ['orderChange'], event => (event as CustomEvent).detail.keys);
+      const natives = recordEvents(document, ['dragstart', 'pointercancel']);
+      await expect.poll(() => item('a').querySelector('img').complete).toBe(true);
+
+      await dragTo(item('a').querySelector('img'), point(item('c'), 0.5, 0.75));
+      await mouse.move(...point(item('c'), 0.5, 0.8));
+      expect(natives.filter(type => type === 'pointercancel')).toEqual([]);
       await mouse.up();
-      expect(changes).toHaveLength(1);
-      expect(changes[0]).toBeGreaterThan(5);
+      expect(keys()).toEqual(['b', 'c', 'a']);
+
+      await dragTo(item('b'), point(item('a'), 0.5, 0.75));
+      await mouse.move(...point(item('a'), 0.5, 0.8));
+      await mouse.up();
+      expect(changes).toEqual([
+        ['b', 'c', 'a'],
+        ['c', 'a', 'b'],
+      ]);
+      // The release is not a click: the link is not followed.
+      expect(location.hash).not.toBe('#b');
+      expect(natives).toEqual(['dragstart', 'dragstart']);
+    });
+
+    it('not from a field in the shadow tree of a custom element, nor from an item that is editable itself', async () => {
+      if (!customElements.get('x-sortable-field')) {
+        customElements.define(
+          'x-sortable-field',
+          class extends HTMLElement {
+            connectedCallback() {
+              this.attachShadow({ mode: 'open' }).innerHTML = '<input value="A long text in a shadow tree" style="width: 250px">';
+            }
+          },
+        );
+      }
+      await mount(`
+        <ds-sortable label="Blocks" drag style="width: 300px">
+          <div data-key="a" data-label="A"><x-sortable-field></x-sortable-field></div>
+          <p data-key="b" contenteditable="true">B, an editable item</p>
+          <div data-key="c" data-label="C">C</div>
+        </ds-sortable>`);
+      const changes = recordEvents(sortableOf(), ['orderChange']);
+      const field = document.querySelector('x-sortable-field').shadowRoot.querySelector('input');
+
+      await mouse.move(...point(field, 0.05));
+      await mouse.down();
+      await mouse.move(...point(item('c'), 0.5, 0.75));
+      expect(sortableOf().classList.contains('--sorting')).toBe(false);
+      await mouse.up();
+      expect(field.selectionEnd).toBeGreaterThan(field.selectionStart);
+
+      expect(item('b').classList.contains('ds-sortable__handle')).toBe(false);
+      await mouse.move(...point(item('b'), 0.05));
+      await mouse.down();
+      await mouse.move(...point(item('c'), 0.5, 0.75));
+      expect(sortableOf().classList.contains('--sorting')).toBe(false);
+      await mouse.up();
+      expect(window.getSelection().toString()).not.toBe('');
+      expect([keys(), changes]).toEqual([['a', 'b', 'c'], []]);
+    });
+
+    it('a pointercancel puts the item back', async () => {
+      await mount(`<div style="width: 300px">${LIST('drag')}</div>`);
+      const changes = recordEvents(sortableOf(), ['orderChange']);
+      const pointers = recordEvents(sortableOf(), ['pointerdown'], event => (event as PointerEvent).pointerId);
+
+      await dragTo(item('netflix'), point(item('arte'), 0.5, 0.75));
+      window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: pointers[0] }));
+      expect(keys()).toEqual(['netflix', 'plex', 'arte']);
+      expect(status()).toBe('Netflix back to position 1 of 3.');
+      await mouse.up();
+      expect(changes).toEqual([]);
+    });
+
+    it('drag turned off while dragging puts the item back', async () => {
+      await mount(`<div style="width: 300px">${LIST('drag')}</div>`);
+      const changes = recordEvents(sortableOf(), ['orderChange']);
+
+      await dragTo(item('netflix'), point(item('arte'), 0.5, 0.75));
+      (sortableOf() as HTMLElement & { drag: boolean }).drag = false;
+      await expect.poll(() => keys()).toEqual(['netflix', 'plex', 'arte']);
+      await mouse.move(...point(item('plex')));
+      await mouse.up();
+      expect([changes, sortableOf().classList.contains('--sorting'), document.querySelector('.ds-sortable__handle')]).toEqual([[], false, null]);
+    });
+
+    it('another item removed while dragging: no orderChange for a move the user did not make, and Escape puts it back among the others', async () => {
+      await mount(`<div style="width: 300px">${LIST('drag').replace('</ds-sortable>', '<div data-key="youtube">YouTube</div></ds-sortable>')}</div>`);
+      const changes = recordEvents(sortableOf(), ['orderChange'], event => (event as CustomEvent).detail);
+
+      // Arte, picked up and dropped where it was, while Netflix goes away.
+      await dragTo(item('arte'), point(item('arte'), 0.5, 0.1));
+      item('netflix').remove();
+      await nextFrame();
+      // Still on Arte, which went up with the others.
+      await mouse.move(...point(item('arte')));
+      await mouse.up();
+      expect([keys(), changes]).toEqual([['plex', 'arte', 'youtube'], []]);
+
+      // YouTube, moved first, then Plex goes away, then Escape: after Arte, where it was.
+      await dragTo(item('youtube'), point(item('plex'), 0.5, 0.25));
+      expect(keys()).toEqual(['youtube', 'plex', 'arte']);
+      item('plex').remove();
+      await nextFrame();
+      await userEvent.keyboard('{Escape}');
+      await mouse.up();
+      expect([keys(), changes]).toEqual([['arte', 'youtube'], []]);
+    });
+
+    it('a click of a game pad on another item while dragging does not pick it up', async () => {
+      await mount(`<div style="width: 300px">${LIST('drag')}</div>`);
+      const changes = recordEvents(sortableOf(), ['orderChange'], event => (event as CustomEvent).detail.key);
+
+      await dragTo(item('netflix'), point(item('plex'), 0.5, 0.75));
+      item('arte').click();
+      expect([item('netflix').classList.contains('--grabbed'), item('arte').classList.contains('--grabbed')]).toEqual([true, false]);
+      await mouse.up();
+      expect(changes).toEqual(['netflix']);
+    });
+
+    it('an item picked up with the keyboard is dropped when the pointer drags another one', async () => {
+      await mount(`<div style="width: 300px">${LIST('drag')}</div>`);
+      const changes = recordEvents(sortableOf(), ['orderChange'], event => (event as CustomEvent).detail.keys);
+      item('arte').focus();
+      await userEvent.keyboard(' {ArrowUp}');
+      expect(keys()).toEqual(['netflix', 'arte', 'plex']);
+
+      await dragTo(item('netflix'), point(item('plex'), 0.5, 0.75));
+      expect([item('arte').classList.contains('--grabbed'), item('netflix').classList.contains('--grabbed')]).toEqual([false, true]);
+      await mouse.up();
+      expect(changes).toEqual([
+        ['netflix', 'arte', 'plex'],
+        ['arte', 'plex', 'netflix'],
+      ]);
+      expect(focused()).toBe(item('netflix'));
     });
   });
 
@@ -450,6 +595,36 @@ describe('ds-sortable in a browser', () => {
       expect(keys().slice(0, 4)).toEqual(['n0', 'n2', 'n3', 'n1']);
       expect(scroller.scrollTop).toBe(0);
       expect(menus).toEqual([]);
+    });
+
+    it('a long press lifted without moving drops the item where it was: no orderChange', async () => {
+      await mount(`<div style="width: 300px">${LIST('drag')}</div>`);
+      const events = recordEvents(sortableOf(), ['orderChange', 'contextmenu', 'click']);
+
+      await touch.start(...point(item('plex')));
+      await expect.poll(() => sortableOf().classList.contains('--dragging')).toBe(true);
+      await touch.end();
+      await expect.poll(() => sortableOf().classList.contains('--sorting')).toBe(false);
+      expect(status()).toBe('Plex dropped at position 2 of 3.');
+      expect(events).toEqual([]);
+    });
+
+    it('a second finger does nothing to the drag of the first one', async () => {
+      await mount(`<div style="width: 300px">${LIST('drag')}</div>`);
+      const changes = recordEvents(sortableOf(), ['orderChange'], event => (event as CustomEvent).detail.keys);
+      const [x, y] = point(item('netflix'));
+
+      await touch.start(x, y);
+      await expect.poll(() => sortableOf().classList.contains('--dragging')).toBe(true);
+      const second = { pointerId: 999, pointerType: 'touch', isPrimary: false, bubbles: true, composed: true };
+      item('arte').dispatchEvent(new PointerEvent('pointerdown', { ...second, clientX: point(item('arte'))[0], clientY: point(item('arte'))[1] }));
+      window.dispatchEvent(new PointerEvent('pointermove', { ...second, clientX: x, clientY: y - 200 }));
+      window.dispatchEvent(new PointerEvent('pointerup', second));
+      expect([keys(), item('netflix').classList.contains('--grabbed'), item('arte').classList.contains('--grabbed')]).toEqual([['netflix', 'plex', 'arte'], true, false]);
+
+      await touch.move(...point(item('plex'), 0.5, 0.75));
+      await touch.end();
+      await expect.poll(() => changes).toEqual([['plex', 'netflix', 'arte']]);
     });
   });
 

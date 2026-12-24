@@ -108,6 +108,7 @@ export class PointerDrag<T> {
     window.addEventListener('pointercancel', this.abort, true);
     window.addEventListener('keydown', this.keyDown, true);
     window.addEventListener('selectstart', this.preventSelection, true);
+    window.addEventListener('dragstart', this.preventNativeDrag, true);
     if (press.isTouch) {
       press.timer = setTimeout(() => this.begin(), this.options.longPressDelay);
     }
@@ -198,6 +199,9 @@ export class PointerDrag<T> {
   /** A drag out of the component selects no text of the page. */
   private preventSelection = (event: Event) => event.preventDefault();
 
+  /** No HTML drag of an image or a link pressed (the browser would cancel the pointer, with a `pointercancel`). */
+  private preventNativeDrag = (event: Event) => event.preventDefault();
+
   private abort = (event: PointerEvent) => {
     if (event.pointerId === this.press?.pointerId) {
       this.cancel();
@@ -233,6 +237,7 @@ export class PointerDrag<T> {
     const stop = () => {
       window.removeEventListener('click', swallow, true);
       window.removeEventListener('pointerup', release, true);
+      window.removeEventListener('pointercancel', release, true);
       window.removeEventListener('pointerdown', stop, true);
     };
     // The click comes right after the release of the pointer.
@@ -240,9 +245,10 @@ export class PointerDrag<T> {
 
     window.addEventListener('click', swallow, true);
     window.addEventListener('pointerdown', stop, true);
-    // Cancelled with Escape, the pointer is still down.
+    // Cancelled with Escape, the pointer is still down: until it is released (or the browser takes it).
     if (this.press) {
       window.addEventListener('pointerup', release, true);
+      window.addEventListener('pointercancel', release, true);
     } else {
       release();
     }
@@ -286,7 +292,8 @@ export class PointerDrag<T> {
         const property = axis === 'y' ? 'scrollTop' : 'scrollLeft';
         const before = container[property];
         if (distance) {
-          container[property] += distance;
+          // At once, even under `scroll-behavior: smooth` (the next frame scrolls again).
+          container.scrollBy({ [axis === 'y' ? 'top' : 'left']: distance, behavior: 'instant' });
         }
         hasScrolled = hasScrolled || container[property] !== before;
       }
@@ -323,5 +330,6 @@ export class PointerDrag<T> {
     window.removeEventListener('pointercancel', this.abort, true);
     window.removeEventListener('keydown', this.keyDown, true);
     window.removeEventListener('selectstart', this.preventSelection, true);
+    window.removeEventListener('dragstart', this.preventNativeDrag, true);
   }
 }

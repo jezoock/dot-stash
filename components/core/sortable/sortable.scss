@@ -1,6 +1,6 @@
 // The structure of ds-sortable: its items in a column (or a row that wraps, `--horizontal`), `--ds-sortable-gap` apart;
-// with `buttons`, each item a row of its content and its buttons, at its end; with `drag`, no menu of the system on a long
-// press of a handle, and no text selected while a pointer drags. The live region is hidden on the screen and read
+// with `buttons`, each item a row of its content and its buttons, at its end; with `drag`, no menu of the system nor text
+// selection on a long press of a handle, and no text selected while a pointer drags. The live region is hidden on the screen and read
 // (visually hidden, as the counter of ds-field). The look (the items, the item picked up, the buttons, the cursors) is the
 // theme's (components/_sortable.scss).
 
@@ -31,9 +31,28 @@
     gap: var(--ds-sortable-gap, 0);
   }
 
-  // A long press of a finger on a handle drags the item: no menu of the system for its text or its link.
-  &__handle {
+  // A handle apart from the content (a grip): no text to select, and no menu of the system on a long press of a finger,
+  // which drags the item; set before the press, as Safari starts its own selection during it.
+  &__handle:not(.ds-sortable__item) {
     -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  // An item dragged by itself, with a finger (a coarse pointer): the same, but its links, fields and editable parts keep
+  // their menu and their selection (a long press there does not drag the item).
+  @media (pointer: coarse) {
+    &__item.ds-sortable__handle {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    &__item.ds-sortable__handle :is(a[href], input, textarea, select, [contenteditable]:not([contenteditable='false'])) {
+      -webkit-touch-callout: default;
+      -webkit-user-select: text;
+      user-select: text;
+    }
   }
 
   &.--dragging {
