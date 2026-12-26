@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getSafeImageUrl } from './url';
 
 describe('getSafeImageUrl', () => {
@@ -13,6 +13,19 @@ describe('getSafeImageUrl', () => {
   ])('keeps %s', url => {
     expect(getSafeImageUrl(url)).toBe(url);
   });
+
+  it.each(['file:///opt/app/index.html', 'capacitor://localhost/', 'tauri://localhost/index.html', 'app://bundle/index.html'])(
+    'on a page of %s, keeps a relative URL, and no absolute one of its scheme',
+    base => {
+      vi.stubGlobal('document', { baseURI: base });
+      const kept = ['avatars/a.png', '/a.png', 'https://example.com/a.png', 'data:image/png;base64,AAAA'];
+      const refused = [`${new URL(base).protocol}///etc/passwd`, '//other.host/a.png', 'javascript:alert(1)', 'data:text/html,x'];
+
+      expect(kept.map(getSafeImageUrl)).toEqual(kept);
+      expect(refused.map(getSafeImageUrl)).toEqual(refused.map(() => null));
+      vi.unstubAllGlobals();
+    },
+  );
 
   it('removes the spaces around a URL', () => {
     expect(getSafeImageUrl('  /a.png ')).toBe('/a.png');

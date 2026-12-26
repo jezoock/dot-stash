@@ -10,7 +10,7 @@ A list of suggestions that a text field or a text editor drives while the focus 
 const list = document.querySelector('#people');
 list.options = [{ id: 'lea', label: 'Léa Martin', description: 'Design', highlight: [[0, 2]] }];
 list.open = true;
-field.addEventListener('keydown', event => list.handleKey(event) && event.stopPropagation());
+field.addEventListener('keydown', event => list.handleKey?.(event) && event.stopPropagation());
 list.addEventListener('optionSelected', ({ detail }) => insert(detail.option));
 ```
 
@@ -20,15 +20,15 @@ The page keeps three things: the field (the focus, what was typed), the data (`o
 
 `options` is an array set in JavaScript, or its JSON string in HTML. Give a new array to change it: an array changed in place is not seen.
 
-| Field         | Description                                                                                                                                                                                           |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `label`       | The text of the option (required).                                                                                                                                                                    |
-| `description` | A secondary text, under the label.                                                                                                                                                                    |
-| `image`       | The URL of an avatar: `http:`, `https:`, `blob:`, `data:image/…`, or relative to the page. Another URL is ignored.                                                                                    |
-| `icon`        | A `type` of [`ds-icon`](../icon/readme.md), shown when there is no `image` (letters, digits and hyphens).                                                                                             |
-| `disabled`    | Shown, but never active nor chosen.                                                                                                                                                                   |
-| `id`          | A stable key, a string or a number. The active option is kept by it when `options` change. It makes the id of the element when it is up to 100 letters, digits, `_`, `.`, `:` and `-`, and not taken. |
-| `highlight`   | The parts of `label` to mark: `[start, end]` pairs, as for `slice()`. They are clamped to the label, sorted and merged, and never cut a character in two.                                             |
+| Field         | Description                                                                                                                                                                                                                              |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`       | The text of the option (required).                                                                                                                                                                                                       |
+| `description` | A secondary text, under the label.                                                                                                                                                                                                       |
+| `image`       | The URL of an avatar: `http:`, `https:`, `blob:`, `data:image/…`, or relative to the page, on any scheme of it (`file:`, `capacitor:`, `tauri:`, `app:`). Another URL is ignored, an absolute one of those schemes too.                  |
+| `icon`        | A `type` of [`ds-icon`](../icon/readme.md), shown when there is no `image` (letters, digits and hyphens).                                                                                                                                |
+| `disabled`    | Shown, but never active nor chosen.                                                                                                                                                                                                      |
+| `id`          | A stable key, a string or a number. The active option is kept by it when `options` change. It makes the id of the element when it is up to 100 letters, digits, `_`, `.`, `:` and `-`, and not taken.                                    |
+| `highlight`   | The parts of `label` to mark: `[start, end]` pairs, as for `slice()`. They are clamped to the label, sorted and merged, and never split a surrogate pair (a letter and its combining accent, or the parts of an emoji sequence, can be). |
 
 An option may have other fields. The events give back the object itself.
 
@@ -48,38 +48,44 @@ An open list with no option shows nothing: no box, and no key is taken. With `lo
 
 `active` is the position of the active option among the options shown (the skipped ones aside), -1 for none. `activeId` is the id of its element.
 
-- When `options` change, the active option is kept by its `id` (without one, by its object). Else the first enabled option becomes active; with `auto-activate="false"`, none does until a key or the pointer. Set it before `options`.
-- To make the first one active again, set `active = 0` after `options`.
+- When `options` change while the list is open, the active option is kept by its `id` (without one, by its object). Else the first enabled option becomes active; with `auto-activate="false"`, none does until a key or the pointer. Set it before `options`.
+- To make the first one active again (the best match of what was typed), call `first()` after setting `options`. It skips the disabled ones, and `activeChange` is emitted once.
+- A position given to `active` that is disabled or missing is none, not the next one: Enter is then left to the field. Set `active` after `options`.
 - A closed list has no active option. It opens on the first enabled one.
-- `activeChange` gives `{ option, index, id }` at each change, and `null`, -1 and `null` when there is none any more (closed, no option, removed from the page). Set or remove `aria-activedescendant` with it.
+- The list scrolls to the active option when it changes, and keeps it in view when the list gets shorter. A list the user scrolled away from it stays where it is when options are appended.
+- `activeChange` gives `{ option, index, id }` at each change, and `null`, -1 and `null` when there is none any more (closed, no option, removed from the page). Set or remove `aria-activedescendant` with it. It is not sent again while the id, the position and the label stay the same: its `option` may then be an older object. Act on the one of `optionSelected`.
 
 ## Keys
 
 `handleKey(event)` takes a `keydown` of the field. It returns `true`, with `preventDefault()` called, when it took the key; stop the key there. It is synchronous: it is a read-only property that holds a function, `undefined` until the component is loaded (`list.handleKey?.(event)`).
 
-| Key                 | Action                                                                                |
-| ------------------- | ------------------------------------------------------------------------------------- |
-| Down Arrow, Up Arrow | The next or the previous enabled option; stops at the ends, as `ds-combo`             |
-| Page Down, Page Up  | 10 options down or up (`DS_SUGGESTIONS_PAGE_SIZE`), stopping at the ends              |
-| Enter               | Chooses the active option; a key held down chooses once                               |
-| Tab                 | As Enter, with `tab-chooses` only; else it is left to the page                        |
-| Escape              | Emits `suggestionsDismiss`; the key goes no further (a modal around the field stays open) |
+| Key                  | Action                                                                                    |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| Down Arrow, Up Arrow | The next or the previous enabled option; stops at the ends, as `ds-combo`                 |
+| Page Down, Page Up   | 10 options down or up (`DS_SUGGESTIONS_PAGE_SIZE`), stopping at the ends                  |
+| Enter                | Chooses the active option; a key held down chooses once                                   |
+| Tab                  | As Enter, with `tab-chooses` only; else it is left to the page                            |
+| Escape               | Emits `suggestionsDismiss`; the key goes no further (a modal around the field stays open) |
 
-It takes nothing while an input method composes (`isComposing`, `keyCode` 229), while the list is closed or shows nothing, or with Shift, Control, Alt or Meta held. It takes no Enter nor Tab without an active option. Home, End and the characters stay with the field, as the ARIA pattern of editable comboboxes says.
+It takes nothing while an input method composes (`isComposing`, `keyCode` 229), with Shift, Control, Alt or Meta held, while the list is closed, or while an open list shows nothing (no option and no text, or waiting for the anchor of `place()`): not even Escape. It takes no Enter nor Tab without an active option. Home, End and the characters stay with the field, as the ARIA pattern of editable comboboxes says.
 
 `next()`, `previous()`, `first()`, `last()` and `choose(index)` do the same from other keys or controls.
 
 ## Pointer and focus
 
-The pointer that moves over an option makes it active; a list that scrolls under a still pointer does not. A click or a tap chooses. A swipe scrolls the list and chooses nothing. A press anywhere in the list leaves the focus, and the caret, in the field.
+The pointer that moves over an option makes it active; a list that scrolls under a still pointer does not. A click or a tap chooses. A swipe scrolls the list and chooses nothing. A press anywhere in the list leaves the focus, and the caret, in the field. A click on an option that changed since the press, or that is not rendered yet, chooses nothing.
+
+The list takes the pointer in an overlay that lets it through (`pointer-events: none`): its stylesheet sets `pointer-events: auto`.
 
 ## Events
 
-| Event                | Detail                                                             |
-| -------------------- | ------------------------------------------------------------------ |
+| Event                | Detail                                                              |
+| -------------------- | ------------------------------------------------------------------- |
 | `optionSelected`     | `{ option, index, source }`, `source`: `key`, `pointer` or `method` |
-| `activeChange`       | `{ option, index, id }`                                            |
-| `suggestionsDismiss` | none                                                               |
+| `activeChange`       | `{ option, index, id }`                                             |
+| `suggestionsDismiss` | none                                                                |
+
+Listen on the element itself: the `activeChange` of a list removed from the page does not reach its former ancestors, and `ds-combo` has an `optionSelected` too, which bubbles the same.
 
 ## Placement
 
@@ -91,9 +97,10 @@ Without `place()`, the list does not position itself: it flows where it is, or t
 - within the visual viewport, which the keyboard of a phone makes smaller, and above `options.bottom` (the top of a docked bar, in px of the viewport, or a function that gives it);
 - `options.gap` away from the anchor and from the edges (`--ds-suggestions-gap` by default);
 - at most as high as the room left and `--ds-suggestions-max-height`;
+- `--ds-suggestions-width` wide (this property does not apply to a list that is not placed);
 - at the left edge of the anchor, or at its right edge from right to left (the direction of the element: set `dir` on it), and within the viewport.
 
-Give a function for the anchor to follow it: it is called again, once per frame at most, while the list is open and any part of the page scrolls, the window resizes or the visual viewport changes, and when the options change. When it returns nothing, the list stays where it is. A rectangle is kept as given. `place(null)` gives the list back to the page.
+Give a function for the anchor to follow it: it is called again, once per frame at most, while the list is open and any part of the page scrolls, the window resizes or the visual viewport changes, and when the options change. When it returns nothing, the list stays where it is; a list not placed yet since it opened is not shown (`--unplaced`, and no key is taken) until the function gives a rectangle, asked again at the next of these changes or `place()`. A function that throws is reported once. A rectangle is kept as given. `place(null)` gives the list back to the page.
 
 ```js
 list.place(() => caretRect(), { bottom: () => toolbar.getBoundingClientRect().top });
@@ -164,10 +171,10 @@ list.addEventListener('suggestionsDismiss', () => setOpen(false));
 
 ## Styling
 
-- **Classes**: `<ds-suggestions>` has `ds-suggestions`, its modifiers, `--open`, `--loading`, `--empty` (no option), `--blank` (no option and no text: no box), and after `place()`, `--placed` and `--above` or `--below`.
+- **Classes**: `<ds-suggestions>` has `ds-suggestions`, its modifiers, `--open`, `--loading`, `--empty` (no option), `--blank` (no option and no text: no box), and after `place()`, `--placed` and `--above` or `--below`, or `--unplaced` while there is no rectangle yet.
 - **Elements**: `__list` (a `ul`, the listbox, which scrolls), `__option` (an `li`, `--active`, `--disabled`), `__image` or `__icon`, `__text`, `__label`, `__mark` (a `mark` around the matching text), `__description`, `__message` (loading, `--loading`, or no result) and `__status` (the live region).
 - **Attributes** (reflected): `open`, `loading`, `show-empty`, `tab-chooses`, `mods`.
-- **Structure** (`suggestions.scss`): a column, at most `--ds-suggestions-max-height` high, the list scrolling inside; each label and description on one line, cut with an ellipsis; `position: fixed` only once placed, `--ds-suggestions-width` wide (in the flow of the page, as wide as its place).
+- **Structure** (`suggestions.scss`): a column, at most `--ds-suggestions-max-height` high, the list scrolling inside; each label and description on one line, cut with an ellipsis; `position: fixed` only once placed, `--ds-suggestions-width` wide once placed only (in the flow of the page or positioned by it, as wide as its place).
 - **Look** (default theme, `components/_suggestions.scss`): the box (border, radius, shadow, none without anything to show), the options (the active one with a background and the focus indicator inside it, `ds-focus-ring()`, as the focus stays in the field), round images, the descriptions, the marks in bold. No animation. In forced colors, the active option takes the colors of a selection and a disabled one the gray of the system.
 
 Override the custom properties below after the theme stylesheet (see [Styling a component](../../../README.md#styling-a-component)):
@@ -285,7 +292,8 @@ Type: `Promise<void>`
 
 Puts the list next to a rectangle of the viewport (`position: fixed`): below it, or above it when there is more room,
 within the visual viewport and above `options.bottom`. A function is called again while the list is open and the page
-scrolls or the viewport changes. `null` gives the list back to the page.
+scrolls or the viewport changes; until it gives a rectangle, a list not placed yet is not shown. `null` gives the list
+back to the page.
 
 #### Parameters
 
@@ -328,7 +336,7 @@ Type: `Promise<void>`
 | `--ds-suggestions-max-height`        | Maximum height of the list, above which it scrolls (`place()` may give it less).         |
 | `--ds-suggestions-radius`            | Corner radius of the list.                                                               |
 | `--ds-suggestions-shadow`            | Shadow of the list.                                                                      |
-| `--ds-suggestions-width`             | Width of the list. In the flow of the page or positioned by it, `auto` fills the space.  |
+| `--ds-suggestions-width`             | Width of a list positioned by `place()`; it does not apply to one the page positions.    |
 | `--ds-suggestions-z-index`           | Stack level of a list positioned by `place()`.                                           |
 
 

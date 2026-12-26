@@ -3,7 +3,7 @@ import { formatPluralLabel } from '../../utils/labels';
 import { fromJSON, toClassList } from '../../utils/props';
 import uuid from '../../utils/uuid';
 import { DS_SUGGESTIONS_ANNOUNCE_DELAY, DS_SUGGESTIONS_GAP, DS_SUGGESTIONS_LABEL, DS_SUGGESTIONS_PAGE_SIZE, DSSuggestionsDefaultLabels } from './suggestions.constants';
-import { buildSuggestions, SuggestionItem } from './suggestions.model';
+import { buildSuggestions, isSameOption, SuggestionItem } from './suggestions.model';
 import { Box, computePlacement } from './suggestions.placement';
 import {
   DSSuggestion,
@@ -140,13 +140,26 @@ export class DSSuggestions {
   private toldText = '';
   private pointer = '';
   private boundTakeKey: ((event: KeyboardEvent) => boolean) | undefined;
+  /** The items of the elements, as last rendered. */
+  private rendered: SuggestionItem[] = [];
+  /** The option of the element of the active one, the first one, and whether the active one was in view before a render. */
+  private shownItem: SuggestionItem | undefined;
+  private firstItem: SuggestionItem | undefined;
+  private wasInView = false;
+  /** The option under the pointer when it was pressed. */
+  private pressed: SuggestionItem | undefined;
+  /** `place()` has not got a rectangle yet: the list is not shown. */
+  private isUnplaced = false;
+  /** The functions given to `place()` that threw, each reported once. */
+  private failedFunctions = new WeakSet<object>();
 
   //#region METHODS
 
   /**
    * Puts the list next to a rectangle of the viewport (`position: fixed`): below it, or above it when there is more room,
    * within the visual viewport and above `options.bottom`. A function is called again while the list is open and the page
-   * scrolls or the viewport changes. `null` gives the list back to the page.
+   * scrolls or the viewport changes; until it gives a rectangle, a list not placed yet is not shown. `null` gives the list
+   * back to the page.
    */
   @Method()
   async place(anchor: DSSuggestionsAnchor | (() => DSSuggestionsAnchor | null | undefined) | null, options: DSSuggestionsPlaceOptions = {}) {
@@ -199,7 +212,6 @@ export class DSSuggestions {
   optionsWatcher() {
     this.loadOptions();
     this.isStale = true;
-    this.needsScroll = true;
   }
 
   @Watch('open')
@@ -215,6 +227,8 @@ export class DSSuggestions {
       // Closed: at once, without waiting for the render.
       this.activeIndex = -1;
       this.applyActive();
+      // The next opening is placed anew.
+      this.clearPlacement();
       this.stop();
     }
   }
@@ -241,11 +255,22 @@ export class DSSuggestions {
     this.stop();
   }
 
+  componentWillRender() {
+    this.wasInView = this.isActiveInView();
+  }
+
   componentDidRender() {
     this.isStale = false;
+    this.rendered = this.items;
+    const previous = this.shownItem;
+    const isNewList = !isSameOption(this.firstItem, this.items[0]);
+    this.firstItem = this.items[0];
     this.applyActive();
     this.updatePosition();
-    if (this.needsScroll) {
+
+    // Scrolled for what changed only: the user may have scrolled away from the active option (more options appended).
+    const item = this.items[this.activeIndex];
+    if (this.needsScroll || (item ? !isSameOption(previous, item) : isNewList) || (this.wasInView && !this.isActiveInView())) {
       this.needsScroll = false;
       this.scrollToActive();
     }
@@ -265,15 +290,27 @@ export class DSSuggestions {
   //#region OPTIONS
 
   /** Open, in the page, and with something to show: options, a loading text or the text of no result. */
-  private get isShown(): boolean {
+  private get hasContent(): boolean {
     return !!this.open && this.host.isConnected && !this.host.hidden && (this.items.length > 0 || this.loading || this.showEmpty);
   }
 
-  /** Reads `options`, and keeps the active one by its `id` (else by its object), else makes the first one active. */
+  /** With something to show, and not waiting for the first rectangle of `place()`. */
+  private get isShown(): boolean {
+    return this.hasContent && !this.isUnplaced;
+  }
+
+  /**
+   * Reads `options`. An open list keeps the active one by its `id` (else by its object), else makes the first one active;
+   * a closed one has none.
+   */
   private loadOptions() {
     const previous = this.items[this.activeIndex];
     this.items = buildSuggestions(this.options);
 
+    if (!this.open) {
+      this.activeIndex = -1;
+      return;
+    }
     let index = -1;
     if (previous) {
       index = this.items.findIndex(item => !item.disabled && (previous.key === null ? item.option === previous.option : item.key === previous.key));
@@ -342,6 +379,16 @@ export class DSSuggestions {
       element.setAttribute('aria-selected', 'true');
     }
     this.activeElement = element;
+    this.shownItem = element ? this.items[this.activeIndex] : undefined;
+  }
+
+  /** Whether the whole active option is in the part of the list that is shown. */
+  private isActiveInView(): boolean {
+    const list = this.list;
+    const option = this.activeElement as HTMLElement | null;
+
+    // A px of slack: the sizes are rounded.
+    return !!list && !!option && option.offsetTop >= list.scrollTop - 1 && option.offsetTop + option.offsetHeight <= list.scrollTop + list.clientHeight + 1;
   }
 
   private notifyActive() {
@@ -451,8 +498,16 @@ export class DSSuggestions {
     return option && option.parentElement === this.list ? Array.prototype.indexOf.call(this.list.children, option) : -1;
   }
 
+  private pointerDownHandler = (event: PointerEvent) => {
+    this.pressed = this.rendered[this.indexOfTarget(event)];
+  };
+
   /** The pointer that moves over an option makes it active; not a list that scrolls under a still pointer, nor a finger. */
   private pointerMoveHandler = (event: PointerEvent) => {
+    // New options are not rendered yet: the elements are not theirs.
+    if (this.isStale) {
+      return;
+    }
     const pointer = `${event.clientX} ${event.clientY}`;
     if (event.pointerType === 'touch' || pointer === this.pointer) {
       return;
@@ -466,8 +521,13 @@ export class DSSuggestions {
 
   /** A click or a tap. A swipe scrolls the list, and the browser sends no click. */
   private clickHandler = (event: MouseEvent) => {
+    // Not an option the user has not seen: new options not rendered yet, or rendered under the pointer since the press
+    // (`detail` is 0 for a click without a pointer).
+    if (this.isStale) {
+      return;
+    }
     const index = this.toEnabledIndex(this.indexOfTarget(event));
-    if (index > -1) {
+    if (index > -1 && !(event.detail && this.pressed && !isSameOption(this.pressed, this.items[index]))) {
       this.setActive(index, false);
       this.chooseOption(index, 'pointer');
     }
@@ -511,24 +571,40 @@ export class DSSuggestions {
     });
   };
 
+  /** A value given to `place()`, or what its function returns; a function that throws is reported once. */
+  private read<T>(value: T | (() => T)): T | undefined {
+    if (typeof value !== 'function') {
+      return value;
+    }
+    const get = value as () => T;
+    try {
+      return get();
+    } catch (error) {
+      if (!this.failedFunctions.has(get)) {
+        this.failedFunctions.add(get);
+        console.error('[ds-suggestions] a function given to place() failed', error);
+      }
+      return undefined;
+    }
+  }
+
   private updatePosition() {
-    if (!this.placement || !this.isShown || !this.list) {
+    if (!this.placement || !this.hasContent || !this.list) {
       return;
     }
     const { anchor, options } = this.placement;
-    let box: Box | null = null;
-    let bottom: number | null | undefined;
-    try {
-      box = toBox(typeof anchor === 'function' ? anchor() : anchor);
-      bottom = typeof options.bottom === 'function' ? options.bottom() : options.bottom;
-    } catch (error) {
-      console.error('[ds-suggestions] a function given to place() failed', error);
-    }
+    const box = toBox(this.read(anchor));
+    const { style, classList } = this.host;
+
     if (!box) {
-      // The list stays where it is.
+      // The list stays where it is; never placed yet, it is not shown.
+      if (!classList.contains('--placed')) {
+        this.setUnplaced(true);
+      }
       return;
     }
-    const { style, classList } = this.host;
+    const bottom = this.read(options.bottom);
+    const wasInView = this.isActiveInView();
     const scrollTop = this.list.scrollTop;
     const computed = typeof getComputedStyle === 'function' ? getComputedStyle(this.host) : undefined;
     const themeGap = parseFloat(computed?.scrollMarginTop ?? '');
@@ -560,11 +636,33 @@ export class DSSuggestions {
     classList.toggle('--below', side === 'below');
     // The list may have been shorter without its limit for a moment.
     this.list.scrollTop = scrollTop;
+    this.setUnplaced(false);
+    // A shorter list (the keyboard of a phone opens) keeps the active option in view.
+    if (wasInView && !this.isActiveInView()) {
+      this.scrollToActive();
+    }
   }
 
+  private setUnplaced(isUnplaced: boolean) {
+    if (isUnplaced === this.isUnplaced) {
+      return;
+    }
+    this.isUnplaced = isUnplaced;
+    this.host.classList.toggle('--unplaced', isUnplaced);
+    // New options not rendered yet: componentDidRender() tells.
+    if (!this.isStale) {
+      this.notifyActive();
+      this.scheduleAnnouncement();
+    }
+  }
+
+  /** Takes back what `place()` set, and only that: the page may position the list itself. */
   private clearPlacement() {
-    this.host.classList.remove('--placed', '--above', '--below');
-    Object.assign(this.host.style, { top: '', left: '', maxHeight: '', maxWidth: '' });
+    if (this.host.classList.contains('--placed')) {
+      this.host.classList.remove('--placed', '--above', '--below');
+      Object.assign(this.host.style, { top: '', left: '', maxHeight: '', maxWidth: '' });
+    }
+    this.setUnplaced(false);
   }
 
   //#endregion
@@ -637,13 +735,15 @@ export class DSSuggestions {
           aria-label={this.label || DS_SUGGESTIONS_LABEL}
           aria-busy={this.loading ? 'true' : undefined}
           ref={element => (this.list = element)}
+          onPointerDown={this.pointerDownHandler}
           onPointerMove={this.pointerMoveHandler}
           onClick={this.clickHandler}
         >
           {this.open &&
-            this.items.map(item => (
+            this.items.map((item, index) => (
               <li
-                key={item.suffix}
+                // By position, not by id: new ids would make the diff of the list quadratic.
+                key={index}
                 id={this.optionId(item)}
                 class={{ 'ds-suggestions__option': true, '--disabled': item.disabled }}
                 role="option"
@@ -651,9 +751,9 @@ export class DSSuggestions {
                 aria-selected="false"
                 aria-disabled={item.disabled ? 'true' : undefined}
               >
-                {/* Decorative: the label follows. */}
+                {/* Decorative: the label follows. A new image is a new element, never the picture of another option. */}
                 {item.image ? (
-                  <img key="image" class="ds-suggestions__image" src={item.image} alt="" loading="lazy" decoding="async" />
+                  <img key={`image ${item.image}`} class="ds-suggestions__image" src={item.image} alt="" loading="lazy" decoding="async" />
                 ) : (
                   item.icon && <ds-icon key="icon" class="ds-suggestions__icon" type={item.icon}></ds-icon>
                 )}

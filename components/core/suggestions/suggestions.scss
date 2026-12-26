@@ -5,7 +5,7 @@
 
 /**
  * @prop --ds-suggestions-max-height: Maximum height of the list, above which it scrolls (`place()` may give it less).
- * @prop --ds-suggestions-width: Width of the list. In the flow of the page or positioned by it, `auto` fills the space.
+ * @prop --ds-suggestions-width: Width of a list positioned by `place()`; it does not apply to one the page positions.
  * @prop --ds-suggestions-gap: Distance between the anchor of `place()` and the list, and to the edges of the viewport.
  * @prop --ds-suggestions-z-index: Stack level of a list positioned by `place()`.
  * @prop --ds-suggestions-background: Background of the list.
@@ -33,6 +33,16 @@
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
+  // Pressed in an overlay that lets the pointer through (pointer-events: none).
+  pointer-events: auto;
+
+  // place() has no rectangle yet: not shown, and out of the flow.
+  &.--unplaced {
+    position: fixed;
+    top: 0;
+    left: 0;
+    visibility: hidden;
+  }
 
   &.--placed {
     position: fixed;

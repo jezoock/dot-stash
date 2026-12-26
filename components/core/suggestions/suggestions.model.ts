@@ -22,6 +22,20 @@ export interface SuggestionItem {
   disabled: boolean;
 }
 
+/**
+ * Whether two items are the same option to the user, from a list of options to the next: the same `id`; without one, the
+ * same object, or the same texts.
+ */
+export const isSameOption = (item: SuggestionItem | undefined, other: SuggestionItem | undefined): boolean => {
+  if (!item || !other) {
+    return false;
+  }
+  if (item.key !== null || other.key !== null) {
+    return item.key === other.key;
+  }
+  return item.option === other.option || (item.option.label === other.option.label && item.option.description === other.option.description);
+};
+
 /** An `id` of an option that can be a part of the id of an element. */
 const SAFE_ID = /^[\w.:-]{1,100}$/;
 
@@ -35,7 +49,7 @@ const splits = (text: string, index: number) => isHighSurrogate(text.charCodeAt(
 
 /**
  * The ranges of a label to mark, from `highlight`: those that are pairs of numbers, rounded, clamped to the label,
- * widened to whole characters, sorted and merged; `isValid` is `false` when some were not pairs of numbers.
+ * widened so as not to split a surrogate pair, sorted and merged; `isValid` is `false` when some were not pairs of numbers.
  */
 export const getRanges = (highlight: unknown, label: string): { ranges: [number, number][]; isValid: boolean } => {
   if (highlight === undefined || highlight === null) {

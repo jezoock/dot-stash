@@ -297,6 +297,62 @@ describe('ds-suggestions in a browser', () => {
     expect(document.querySelectorAll('.ds-suggestions__option')).toHaveLength(39);
   });
 
+  it('renders options with new ids in linear time', { timeout: 30000 }, async () => {
+    const { list } = await setup(many(16000));
+    const renamed = many(16000).map(item => ({ ...item, id: `new-${item.id}` }));
+
+    const start = performance.now();
+    list.options = renamed;
+    while (!option(15999).id.endsWith('new-n15999')) {
+      await nextFrame();
+    }
+    // A diff by id takes more than 5 s here, one by position about 0.1 s.
+    expect(performance.now() - start).toBeLessThan(2000);
+  });
+
+  it('keeps the scroll of the user when options are appended, and the active option in view when the list gets shorter', async () => {
+    const { list } = await setup(many(50));
+
+    listbox().scrollTop = 500;
+    list.options = many(80);
+    await settle();
+    expect([list.active, listbox().scrollTop]).toEqual([0, 500]);
+    // Other options: the first one is active, and shown.
+    const others = many(80).map(item => ({ ...item, id: `other-${item.id}` }));
+    list.options = others;
+    await settle();
+    expect(listbox().scrollTop).toBe(0);
+
+    let bottom = 800;
+    await list.place({ top: 100, bottom: 120, left: 100 }, { bottom: () => bottom });
+    list.active = 4;
+    // Rendered before the list gets shorter: place() alone keeps it in view then.
+    await settle();
+    expect(isInList(option(4))).toBe(true);
+    bottom = 250;
+    window.dispatchEvent(new Event('resize'));
+    await settle();
+    expect([boxOf(list).bottom <= 250, isInList(option(4))]).toEqual([true, true]);
+    // Kept by id, further down: still shown.
+    list.options = [...many(30), ...others];
+    await settle();
+    expect([list.active, isInList(option(34))]).toEqual([34, true]);
+  });
+
+  it('is not shown before place() has a rectangle, and takes the pointer in an overlay that lets it through', async () => {
+    const { list, chosen } = await setup(PEOPLE(), FIELDS.input, 'pointer-events: none');
+    let rect: Rect | null = null;
+    await list.place(() => rect);
+    expect([getComputedStyle(list).visibility, getComputedStyle(option(0)).visibility, list.activeId]).toEqual(['hidden', 'hidden', null]);
+
+    rect = { top: 100, bottom: 120, left: 100 };
+    window.dispatchEvent(new Event('resize'));
+    await settle();
+    expect([getComputedStyle(list).visibility, boxOf(list).top]).toEqual(['visible', 124]);
+    await userEvent.click(option(1));
+    expect(chosen).toEqual(['leo pointer']);
+  });
+
   it('flows where the page puts it without place(), and the page can position it', async () => {
     const { list, input } = await setup();
 

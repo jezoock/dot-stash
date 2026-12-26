@@ -328,6 +328,55 @@ describe('ds-suggestions', () => {
       expect(selected(list)).toEqual(['true', 'false', 'false', 'false']);
     });
 
+    it('is none while closed, and the first enabled one at the opening, whatever the options set meanwhile', async () => {
+      const { list } = await render({ open: false });
+      const ZED = { id: 'zed', label: 'Zed' };
+      list.options = [ZED, { id: 'yan', label: 'Yan' }, ...PEOPLE()];
+      list.open = true;
+      await waitForChanges();
+      expect(list.active).toBe(0);
+
+      list.active = 3;
+      list.open = false;
+      list.options = PEOPLE();
+      list.options = [ZED, ...PEOPLE()];
+      expect([list.active, list.activeId]).toEqual([-1, null]);
+      list.open = true;
+      await waitForChanges();
+      expect(list.active).toBe(0);
+    });
+
+    it('first() after options makes the first enabled one active, with one activeChange, also when the first is disabled', async () => {
+      const { list, events } = await render();
+      list.active = 3;
+      events.length = 0;
+      list.options = [
+        { id: 'x', label: 'X', disabled: true },
+        { id: 'ann', label: 'Ann' },
+        { id: 'zoe', label: 'Zoé' },
+      ];
+      await list.first();
+      await waitForChanges();
+
+      expect(changes(events)).toEqual([['ann', 1]]);
+      expect(press(list, 'Enter').taken).toBe(true);
+    });
+
+    it('gives each element the id and the state of its option when the options move, and a new image to a new one', async () => {
+      const { list } = await render();
+      const [lea, , max] = PEOPLE();
+      const image = items(list)[1].querySelector('img');
+      list.options = [max, { id: 'ann', label: 'Ann', image: '/ann.png' }, lea];
+      await waitForChanges();
+
+      expect(items(list).map(item => item.id)).toEqual(['max', 'ann', 'lea'].map(id => `${list.listId}-option-id-${id}`));
+      expect(items(list).map(item => item.getAttribute('aria-disabled'))).toEqual(['true', null, null]);
+      expect(selected(list)).toEqual(['false', 'false', 'true']);
+      expect(items(list).map(item => item.classList.contains('--active'))).toEqual([false, false, true]);
+      expect(items(list)[1].querySelector('img')).not.toBe(image);
+      expect(items(list)[1].querySelector('img').getAttribute('src')).toBe('/ann.png');
+    });
+
     it('next, previous, first, last and choose', async () => {
       const { list, events } = await render();
       await list.next();
@@ -504,6 +553,31 @@ describe('ds-suggestions', () => {
       click(items(list)[1]);
       click(items(list)[2]);
       click(listbox(list));
+      expect(chosen(events)).toEqual([['leo', 1, 'pointer']]);
+    });
+
+    it('ignores the pointer while new options are not rendered, and a click on an option that changed since the press', async () => {
+      const { list, events } = await render();
+      const [first, second] = items(list);
+      list.options = [{ id: 'new', label: 'New' }, ...PEOPLE()];
+      move(first, 5);
+      click(second);
+      expect([list.active, chosen(events)]).toEqual([1, []]);
+      await waitForChanges();
+
+      const press = (target: EventTarget) => target.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      const release = (target: EventTarget) => target.dispatchEvent(Object.assign(new Event('click', { bubbles: true }), { detail: 1 }));
+      press(items(list)[1]);
+      list.options = PEOPLE();
+      await waitForChanges();
+      release(items(list)[1]);
+      expect(chosen(events)).toEqual([]);
+
+      // The same options, read again: the one pressed is still under the pointer.
+      press(items(list)[1]);
+      list.options = PEOPLE();
+      await waitForChanges();
+      release(items(list)[1]);
       expect(chosen(events)).toEqual([['leo', 1, 'pointer']]);
     });
 
@@ -720,6 +794,48 @@ describe('ds-suggestions', () => {
       });
       expect(list.style.top).toBe('120px');
       expect(error).toHaveBeenCalledWith('[ds-suggestions] a function given to place() failed', expect.any(Error));
+    });
+
+    it('does not show a list not placed yet until the anchor gives a rectangle: no active option, no key', async () => {
+      viewport();
+      const { list, events } = await render({ open: false });
+      size(list);
+      let rect: ReturnType<typeof anchorAt> | null = null;
+      await list.place(() => rect, { gap: 0 });
+      list.open = true;
+      await waitForChanges();
+      expect(list.classList.contains('--unplaced')).toBe(true);
+      expect([list.activeId, changes(events)]).toEqual([null, []]);
+      expect([press(list, 'Enter').taken, press(list, 'Escape').taken]).toEqual([false, false]);
+
+      rect = anchorAt(100);
+      window.dispatchEvent(new Event('resize'));
+      await waitForChanges();
+      expect([list.classList.contains('--unplaced'), list.style.top, changes(events)]).toEqual([false, '120px', [['lea', 0]]]);
+
+      // Each opening is placed anew, and null gives the list back to the page.
+      list.open = false;
+      rect = null;
+      list.open = true;
+      await waitForChanges();
+      expect([list.classList.contains('--unplaced'), list.style.top]).toEqual([true, '']);
+      await list.place(null);
+      expect([list.classList.contains('--unplaced'), list.activeId]).toEqual([false, `${list.listId}-option-id-lea`]);
+    });
+
+    it('reports a function that throws once, not at each call', async () => {
+      viewport();
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const { list } = await render();
+      const fail = () => {
+        throw new Error('gone');
+      };
+      await list.place(fail);
+      window.dispatchEvent(new Event('resize'));
+      await waitForChanges();
+      await list.place(fail);
+
+      expect(error).toHaveBeenCalledTimes(1);
     });
   });
 });

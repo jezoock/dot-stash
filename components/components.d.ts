@@ -1293,7 +1293,7 @@ export namespace Components {
          */
         "options": string | DSSuggestion[];
         /**
-          * Puts the list next to a rectangle of the viewport (`position: fixed`): below it, or above it when there is more room, within the visual viewport and above `options.bottom`. A function is called again while the list is open and the page scrolls or the viewport changes. `null` gives the list back to the page.
+          * Puts the list next to a rectangle of the viewport (`position: fixed`): below it, or above it when there is more room, within the visual viewport and above `options.bottom`. A function is called again while the list is open and the page scrolls or the viewport changes; until it gives a rectangle, a list not placed yet is not shown. `null` gives the list back to the page.
          */
         "place": (anchor: DSSuggestionsAnchor | (() => DSSuggestionsAnchor | null | undefined) | null, options?: DSSuggestionsPlaceOptions) => Promise<void>;
         /**
