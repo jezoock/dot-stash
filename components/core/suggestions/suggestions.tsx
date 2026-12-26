@@ -98,7 +98,7 @@ export class DSSuggestions {
 
   /** The id of the listbox, for the `aria-controls` of the field: unique, and stable for the life of the element (read-only). */
   @Prop() get listId(): string {
-    return this.rootId;
+    return `${this.rootId}`;
   }
 
   /**
@@ -106,7 +106,9 @@ export class DSSuggestions {
    * `if (list.handleKey(event)) { … }`. It returns `true`, with `preventDefault()` called, when it took the key.
    */
   @Prop() get handleKey(): (event: KeyboardEvent) => boolean {
-    return this.keyHandler;
+    // Bound, so that it can be called on its own; the same function each time.
+    this.boundTakeKey ??= this.takeKey.bind(this);
+    return this.boundTakeKey;
   }
 
   /** The user chose an option. */
@@ -137,6 +139,7 @@ export class DSSuggestions {
   private pendingText = '';
   private toldText = '';
   private pointer = '';
+  private boundTakeKey: ((event: KeyboardEvent) => boolean) | undefined;
 
   //#region METHODS
 
@@ -394,7 +397,7 @@ export class DSSuggestions {
 
   //#region KEYS AND POINTER
 
-  private keyHandler = (event: KeyboardEvent): boolean => {
+  private takeKey(event: KeyboardEvent): boolean {
     // The keys of an input method (229), and those with a modifier, are not for the list.
     if (!this.isShown || event.isComposing || event.keyCode === 229 || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) {
       return false;
@@ -435,7 +438,7 @@ export class DSSuggestions {
       event.preventDefault();
     }
     return isTaken;
-  };
+  }
 
   /** A press in the list (an option, the scrollbar, a text) leaves the focus where it is; a tap too, which sends a mouse down. */
   private mouseDownHandler = (event: MouseEvent) => {
