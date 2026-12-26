@@ -22,6 +22,7 @@ import { Element } from "@stencil/core";
 import { DSScrollerLabels, DSScrollerOrientation } from "./core/scroller/scroller.types";
 import { DSSliderLabels, DSSliderParams } from "./core/slider/slider.types";
 import { DSSortableLabels, DSSortableOrderChangeDetail, DSSortableOrientation } from "./core/sortable/sortable.types";
+import { DSSuggestion, DSSuggestionsActiveChangeDetail, DSSuggestionsAnchor, DSSuggestionsLabels, DSSuggestionsPlaceOptions, DSSuggestionsSelectedDetail } from "./core/suggestions/suggestions.types";
 import { DSThumbLoading } from "./core/thumb/thumb.types";
 import { TOASTER_HORIZONTAL_POSITION, TOASTER_VERTICAL_POSITION } from "./core/toaster/toaster-positions.enum";
 import { DSToggleValue } from "./core/toggle/toggle.types";
@@ -44,6 +45,7 @@ export { Element } from "@stencil/core";
 export { DSScrollerLabels, DSScrollerOrientation } from "./core/scroller/scroller.types";
 export { DSSliderLabels, DSSliderParams } from "./core/slider/slider.types";
 export { DSSortableLabels, DSSortableOrderChangeDetail, DSSortableOrientation } from "./core/sortable/sortable.types";
+export { DSSuggestion, DSSuggestionsActiveChangeDetail, DSSuggestionsAnchor, DSSuggestionsLabels, DSSuggestionsPlaceOptions, DSSuggestionsSelectedDetail } from "./core/suggestions/suggestions.types";
 export { DSThumbLoading } from "./core/thumb/thumb.types";
 export { TOASTER_HORIZONTAL_POSITION, TOASTER_VERTICAL_POSITION } from "./core/toaster/toaster-positions.enum";
 export { DSToggleValue } from "./core/toggle/toggle.types";
@@ -1208,6 +1210,108 @@ export namespace Components {
         "orientation": DSSortableOrientation;
     }
     /**
+     * A list of suggestions for a text field or a text editor, which keeps the focus while the user chooses in the list:
+     * completion of names, tags or links, a "/" menu. The options are data (`options`), shown as text. The page forwards the
+     * keys of its field to `handleKey()`, and points the field to the active option (`aria-activedescendant`) with the id of
+     * `activeChange`. A press on the list does not take the focus. The list is shown while `open`; the page decides when:
+     * choosing an option (`optionSelected`) and Escape (`suggestionsDismiss`) do not close it. It flows where it is, or the
+     * page positions it, or `place()` puts it next to a rectangle (a caret) and follows it.
+     * It is the list of the WAI-ARIA editable combobox pattern: a `listbox` of `option` elements, never focused, the active
+     * one `aria-selected`, and the number of options told by a polite live region.
+     */
+    interface DsSuggestions {
+        /**
+          * The position of the active option among the options shown, -1 for none. A disabled or missing position is none.
+          * @default -1
+         */
+        "active": number;
+        /**
+          * The id of the element of the active option, for `aria-activedescendant`; `null` for none, or while the list is not shown (read-only).
+          * @readonly
+         */
+        "activeId": string | null;
+        /**
+          * Without an active option to keep, the first one becomes active. `false`: none, until a key or the pointer.
+          * @default true
+         */
+        "autoActivate": boolean;
+        /**
+          * Chooses the option at a position, else the active one, as the user does. Returns `false` when there is none to choose.
+         */
+        "choose": (index?: number) => Promise<boolean>;
+        /**
+          * Makes the first option active.
+         */
+        "first": () => Promise<void>;
+        /**
+          * Gives the list a `keydown` event of the field (read-only, once the component is loaded): `if (list.handleKey(event)) { … }`. It returns `true`, with `preventDefault()` called, when it took the key.
+          * @readonly
+         */
+        "handleKey": (event: KeyboardEvent) => boolean;
+        /**
+          * The name of the list (`aria-label`).
+          * @default 'Suggestions'
+         */
+        "label": string;
+        /**
+          * The texts of the list (JSON as an attribute), to translate them: loading, no result, the number of options (see the readme).
+          * @default {}
+         */
+        "labels": DSSuggestionsLabels | string;
+        /**
+          * Makes the last option active.
+         */
+        "last": () => Promise<void>;
+        /**
+          * The id of the listbox, for the `aria-controls` of the field: unique, and stable for the life of the element (read-only).
+          * @readonly 
+          * @default `ds-suggestions-${uuid()}`
+         */
+        "listId": string;
+        /**
+          * More options are coming: shows `labels.loading`, and marks the list busy. The options given stay.
+          * @default false
+         */
+        "loading": boolean;
+        /**
+          * Comma-separated list (or array) of modifiers, rendered as `--<modifier>` classes on the component.
+          * @default []
+         */
+        "mods": string | string[];
+        /**
+          * Makes the next option active (not a disabled one); stops at the last one.
+         */
+        "next": () => Promise<void>;
+        /**
+          * The list is shown. While it is not, it takes no key, tells nothing and listens to nothing outside of itself.
+          * @default false
+         */
+        "open": boolean;
+        /**
+          * The options: an array of `DSSuggestion` (`{ label, description, image, icon, disabled, id, highlight }`), or its JSON string. Give a new array to change them.
+          * @default []
+         */
+        "options": string | DSSuggestion[];
+        /**
+          * Puts the list next to a rectangle of the viewport (`position: fixed`): below it, or above it when there is more room, within the visual viewport and above `options.bottom`. A function is called again while the list is open and the page scrolls or the viewport changes; until it gives a rectangle, a list not placed yet is not shown. `null` gives the list back to the page.
+         */
+        "place": (anchor: DSSuggestionsAnchor | (() => DSSuggestionsAnchor | null | undefined) | null, options?: DSSuggestionsPlaceOptions) => Promise<void>;
+        /**
+          * Makes the previous option active; stops at the first one.
+         */
+        "previous": () => Promise<void>;
+        /**
+          * Without options (and not `loading`), shows `labels.empty` instead of nothing.
+          * @default false
+         */
+        "showEmpty": boolean;
+        /**
+          * Tab chooses the active option too, as Enter. Without it, Tab is left to the field.
+          * @default false
+         */
+        "tabChooses": boolean;
+    }
+    /**
      * A block of text, in the paragraph font style of the theme.
      */
     interface DsText {
@@ -1727,6 +1831,10 @@ export interface DsSliderMenuCustomEvent<T> extends CustomEvent<T> {
 export interface DsSortableCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLDsSortableElement;
+}
+export interface DsSuggestionsCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLDsSuggestionsElement;
 }
 export interface DsToasterCustomEvent<T> extends CustomEvent<T> {
     detail: T;
@@ -2329,6 +2437,35 @@ declare global {
         prototype: HTMLDsSortableElement;
         new (): HTMLDsSortableElement;
     };
+    interface HTMLDsSuggestionsElementEventMap {
+        "optionSelected": DSSuggestionsSelectedDetail;
+        "activeChange": DSSuggestionsActiveChangeDetail;
+        "suggestionsDismiss": void;
+    }
+    /**
+     * A list of suggestions for a text field or a text editor, which keeps the focus while the user chooses in the list:
+     * completion of names, tags or links, a "/" menu. The options are data (`options`), shown as text. The page forwards the
+     * keys of its field to `handleKey()`, and points the field to the active option (`aria-activedescendant`) with the id of
+     * `activeChange`. A press on the list does not take the focus. The list is shown while `open`; the page decides when:
+     * choosing an option (`optionSelected`) and Escape (`suggestionsDismiss`) do not close it. It flows where it is, or the
+     * page positions it, or `place()` puts it next to a rectangle (a caret) and follows it.
+     * It is the list of the WAI-ARIA editable combobox pattern: a `listbox` of `option` elements, never focused, the active
+     * one `aria-selected`, and the number of options told by a polite live region.
+     */
+    interface HTMLDsSuggestionsElement extends Components.DsSuggestions, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLDsSuggestionsElementEventMap>(type: K, listener: (this: HTMLDsSuggestionsElement, ev: DsSuggestionsCustomEvent<HTMLDsSuggestionsElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLDsSuggestionsElementEventMap>(type: K, listener: (this: HTMLDsSuggestionsElement, ev: DsSuggestionsCustomEvent<HTMLDsSuggestionsElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLDsSuggestionsElement: {
+        prototype: HTMLDsSuggestionsElement;
+        new (): HTMLDsSuggestionsElement;
+    };
     /**
      * A block of text, in the paragraph font style of the theme.
      */
@@ -2550,6 +2687,7 @@ declare global {
         "ds-slider-item": HTMLDsSliderItemElement;
         "ds-slider-menu": HTMLDsSliderMenuElement;
         "ds-sortable": HTMLDsSortableElement;
+        "ds-suggestions": HTMLDsSuggestionsElement;
         "ds-text": HTMLDsTextElement;
         "ds-thumb": HTMLDsThumbElement;
         "ds-title": HTMLDsTitleElement;
@@ -3659,6 +3797,96 @@ declare namespace LocalJSX {
         "orientation"?: DSSortableOrientation;
     }
     /**
+     * A list of suggestions for a text field or a text editor, which keeps the focus while the user chooses in the list:
+     * completion of names, tags or links, a "/" menu. The options are data (`options`), shown as text. The page forwards the
+     * keys of its field to `handleKey()`, and points the field to the active option (`aria-activedescendant`) with the id of
+     * `activeChange`. A press on the list does not take the focus. The list is shown while `open`; the page decides when:
+     * choosing an option (`optionSelected`) and Escape (`suggestionsDismiss`) do not close it. It flows where it is, or the
+     * page positions it, or `place()` puts it next to a rectangle (a caret) and follows it.
+     * It is the list of the WAI-ARIA editable combobox pattern: a `listbox` of `option` elements, never focused, the active
+     * one `aria-selected`, and the number of options told by a polite live region.
+     */
+    interface DsSuggestions {
+        /**
+          * The position of the active option among the options shown, -1 for none. A disabled or missing position is none.
+          * @default -1
+         */
+        "active"?: number;
+        /**
+          * The id of the element of the active option, for `aria-activedescendant`; `null` for none, or while the list is not shown (read-only).
+          * @readonly
+         */
+        "activeId"?: string | null;
+        /**
+          * Without an active option to keep, the first one becomes active. `false`: none, until a key or the pointer.
+          * @default true
+         */
+        "autoActivate"?: boolean;
+        /**
+          * Gives the list a `keydown` event of the field (read-only, once the component is loaded): `if (list.handleKey(event)) { … }`. It returns `true`, with `preventDefault()` called, when it took the key.
+          * @readonly
+         */
+        "handleKey"?: (event: KeyboardEvent) => boolean;
+        /**
+          * The name of the list (`aria-label`).
+          * @default 'Suggestions'
+         */
+        "label"?: string;
+        /**
+          * The texts of the list (JSON as an attribute), to translate them: loading, no result, the number of options (see the readme).
+          * @default {}
+         */
+        "labels"?: DSSuggestionsLabels | string;
+        /**
+          * The id of the listbox, for the `aria-controls` of the field: unique, and stable for the life of the element (read-only).
+          * @readonly 
+          * @default `ds-suggestions-${uuid()}`
+         */
+        "listId"?: string;
+        /**
+          * More options are coming: shows `labels.loading`, and marks the list busy. The options given stay.
+          * @default false
+         */
+        "loading"?: boolean;
+        /**
+          * Comma-separated list (or array) of modifiers, rendered as `--<modifier>` classes on the component.
+          * @default []
+         */
+        "mods"?: string | string[];
+        /**
+          * The active option changed, or there is none any more: the moment to set `aria-activedescendant`.
+         */
+        "onActiveChange"?: (event: DsSuggestionsCustomEvent<DSSuggestionsActiveChangeDetail>) => void;
+        /**
+          * The user chose an option.
+         */
+        "onOptionSelected"?: (event: DsSuggestionsCustomEvent<DSSuggestionsSelectedDetail>) => void;
+        /**
+          * The user pressed Escape: the page closes the list.
+         */
+        "onSuggestionsDismiss"?: (event: DsSuggestionsCustomEvent<void>) => void;
+        /**
+          * The list is shown. While it is not, it takes no key, tells nothing and listens to nothing outside of itself.
+          * @default false
+         */
+        "open"?: boolean;
+        /**
+          * The options: an array of `DSSuggestion` (`{ label, description, image, icon, disabled, id, highlight }`), or its JSON string. Give a new array to change them.
+          * @default []
+         */
+        "options"?: string | DSSuggestion[];
+        /**
+          * Without options (and not `loading`), shows `labels.empty` instead of nothing.
+          * @default false
+         */
+        "showEmpty"?: boolean;
+        /**
+          * Tab chooses the active option too, as Enter. Without it, Tab is left to the field.
+          * @default false
+         */
+        "tabChooses"?: boolean;
+    }
+    /**
      * A block of text, in the paragraph font style of the theme.
      */
     interface DsText {
@@ -4320,6 +4548,20 @@ declare namespace LocalJSX {
         "labels": DSSortableLabels | string;
         "mods": string | string[];
     }
+    interface DsSuggestionsAttributes {
+        "options": string | DSSuggestion[];
+        "open": boolean;
+        "label": string;
+        "labels": DSSuggestionsLabels | string;
+        "loading": boolean;
+        "showEmpty": boolean;
+        "tabChooses": boolean;
+        "autoActivate": boolean;
+        "mods": string | string[];
+        "active": number;
+        "activeId": string | null;
+        "listId": string;
+    }
     interface DsTextAttributes {
         "mods": string | string[];
         "type": 'p' | 'code' | 'quote';
@@ -4444,6 +4686,7 @@ declare namespace LocalJSX {
         "ds-slider-item": DsSliderItem;
         "ds-slider-menu": Omit<DsSliderMenu, keyof DsSliderMenuAttributes> & { [K in keyof DsSliderMenu & keyof DsSliderMenuAttributes]?: DsSliderMenu[K] } & { [K in keyof DsSliderMenu & keyof DsSliderMenuAttributes as `attr:${K}`]?: DsSliderMenuAttributes[K] } & { [K in keyof DsSliderMenu & keyof DsSliderMenuAttributes as `prop:${K}`]?: DsSliderMenu[K] };
         "ds-sortable": Omit<DsSortable, keyof DsSortableAttributes> & { [K in keyof DsSortable & keyof DsSortableAttributes]?: DsSortable[K] } & { [K in keyof DsSortable & keyof DsSortableAttributes as `attr:${K}`]?: DsSortableAttributes[K] } & { [K in keyof DsSortable & keyof DsSortableAttributes as `prop:${K}`]?: DsSortable[K] };
+        "ds-suggestions": Omit<DsSuggestions, keyof DsSuggestionsAttributes> & { [K in keyof DsSuggestions & keyof DsSuggestionsAttributes]?: DsSuggestions[K] } & { [K in keyof DsSuggestions & keyof DsSuggestionsAttributes as `attr:${K}`]?: DsSuggestionsAttributes[K] } & { [K in keyof DsSuggestions & keyof DsSuggestionsAttributes as `prop:${K}`]?: DsSuggestions[K] };
         "ds-text": Omit<DsText, keyof DsTextAttributes> & { [K in keyof DsText & keyof DsTextAttributes]?: DsText[K] } & { [K in keyof DsText & keyof DsTextAttributes as `attr:${K}`]?: DsTextAttributes[K] } & { [K in keyof DsText & keyof DsTextAttributes as `prop:${K}`]?: DsText[K] };
         "ds-thumb": Omit<DsThumb, keyof DsThumbAttributes> & { [K in keyof DsThumb & keyof DsThumbAttributes]?: DsThumb[K] } & { [K in keyof DsThumb & keyof DsThumbAttributes as `attr:${K}`]?: DsThumbAttributes[K] } & { [K in keyof DsThumb & keyof DsThumbAttributes as `prop:${K}`]?: DsThumb[K] };
         "ds-title": Omit<DsTitle, keyof DsTitleAttributes> & { [K in keyof DsTitle & keyof DsTitleAttributes]?: DsTitle[K] } & { [K in keyof DsTitle & keyof DsTitleAttributes as `attr:${K}`]?: DsTitleAttributes[K] } & { [K in keyof DsTitle & keyof DsTitleAttributes as `prop:${K}`]?: DsTitle[K] };
@@ -4741,6 +4984,17 @@ declare module "@stencil/core" {
              * read), never the one that has the focus: the focus stays on it.
              */
             "ds-sortable": LocalJSX.IntrinsicElements["ds-sortable"] & JSXBase.HTMLAttributes<HTMLDsSortableElement>;
+            /**
+             * A list of suggestions for a text field or a text editor, which keeps the focus while the user chooses in the list:
+             * completion of names, tags or links, a "/" menu. The options are data (`options`), shown as text. The page forwards the
+             * keys of its field to `handleKey()`, and points the field to the active option (`aria-activedescendant`) with the id of
+             * `activeChange`. A press on the list does not take the focus. The list is shown while `open`; the page decides when:
+             * choosing an option (`optionSelected`) and Escape (`suggestionsDismiss`) do not close it. It flows where it is, or the
+             * page positions it, or `place()` puts it next to a rectangle (a caret) and follows it.
+             * It is the list of the WAI-ARIA editable combobox pattern: a `listbox` of `option` elements, never focused, the active
+             * one `aria-selected`, and the number of options told by a polite live region.
+             */
+            "ds-suggestions": LocalJSX.IntrinsicElements["ds-suggestions"] & JSXBase.HTMLAttributes<HTMLDsSuggestionsElement>;
             /**
              * A block of text, in the paragraph font style of the theme.
              */

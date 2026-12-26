@@ -8,6 +8,12 @@ The readme of each component (`components/core/<component>/readme.md`) ends its 
 
 The remaining work, split into small tasks (bugs, accessibility checks, browser support, components, theme, tooling, release and the owner actions outside of the repository), is listed in [docs/backlog.md](docs/backlog.md), in French.
 
+## [0.7.0] - 2026-12-26
+
+### Added
+
+- **`ds-suggestions`**: the list of an autocompletion that a text field or a text editor drives while the focus stays in it (names, tags, links, a "/" menu), the list part of the WAI-ARIA editable combobox pattern. Data: `options`, an array or a JSON string (`label`, `description`, `image`, `icon`, `disabled`, `id`, `highlight`), shown as text only, the image URLs checked, bad options skipped. `open` (reflected), `label`, `labels`, `loading`, `show-empty`, `tab-chooses`, `auto-activate`, `active`, `mods`; the read-only `activeId`, `listId` and `handleKey(event)`, synchronous, which takes the arrows, Page Up, Page Down, Enter, Tab (with `tab-chooses`) and Escape, never while an input method composes or with a modifier; the events `optionSelected`, `activeChange` (for `aria-activedescendant`) and `suggestionsDismiss`; the methods `place()`, `next()`, `previous()`, `first()`, `last()` and `choose()`. A press on the list, mouse or touch, leaves the focus in the field; the active option is kept by `id` when the options change; the number of options is told by a polite live region, once it stops changing. `place(anchor)` puts it next to a caret with `position: fixed`, below or above, within the visual viewport and above a docked bar, and follows an anchor given as a function; without it, the list flows where the page puts it. A skin in the `default` theme (`scss/themes/default/components/_suggestions.scss`), with its custom properties (`--ds-suggestions-max-height`, `--ds-suggestions-width`, `--ds-suggestions-active-background`…). See its [readme](components/core/suggestions/readme.md).
+
 ## [0.6.0] - 2026-12-24
 
 ### Added
@@ -187,7 +193,8 @@ Bugs of the original code, fixed in this release (the component readmes give the
 - The hard-coded keys and tokens of the original code are removed: a key of a map service, the webservice key of a shop, the key of a rich-text editor service, and an admin token and the name of an admin folder. The git history was purged of their values (they read `***REMOVED***`), but they were public before: rotate them, rename the admin folder, and check that no clone or fork of the former history remains (owner actions, outside of the repository).
 - No runtime dependency and no external service: the library loads nothing from a third-party host (the icons are in the stylesheets, no font file, no CDN, no service worker that would load Workbox from a CDN).
 
-[Unreleased]: https://github.com/jezoock/dot-stash/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/jezoock/dot-stash/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/jezoock/dot-stash/releases/tag/v0.7.0
 [0.6.0]: https://github.com/jezoock/dot-stash/releases/tag/v0.6.0
 [0.5.0]: https://github.com/jezoock/dot-stash/releases/tag/v0.5.0
 [0.4.0]: https://github.com/jezoock/dot-stash/releases/tag/v0.4.0

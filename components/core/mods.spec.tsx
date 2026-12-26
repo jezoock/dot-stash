@@ -10,6 +10,7 @@ import './panel-group/panel-group';
 import './select/select';
 import './sidebar/sidebar';
 import './slider/slider';
+import './suggestions/suggestions';
 import './text/text';
 import './title/title';
 import './title-bar/title-bar';
@@ -35,6 +36,7 @@ const components: [string, string, ClassTarget, Record<string, string>?][] = [
   ['ds-select', 'ds-select', 'host'],
   ['ds-sidebar', 'ds-sidebar', 'host'],
   ['ds-slider', 'ds-slider', 'root'],
+  ['ds-suggestions', 'ds-suggestions', 'host'],
   ['ds-text', 'ds-text', 'host'],
   ['ds-title', 'ds-title', 'host'],
   ['ds-title-bar', 'ds-title-bar', 'host'],

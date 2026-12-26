@@ -44,6 +44,18 @@ const touch: BrowserCommand<[type: 'touchStart' | 'touchMove' | 'touchEnd', x?: 
   await session.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [await toPagePoint(context, x, y)] });
 };
 
+/**
+ * A touch screen, as a browser context with `hasTouch` (test/helpers/browser.ts: setTouchScreen()): touch events and a
+ * coarse pointer. The session of the touches holds it.
+ */
+const touchScreen: BrowserCommand<[enabled: boolean]> = async (context, enabled) => {
+  if (!touchSessions.has(context.page)) {
+    touchSessions.set(context.page, context.page.context().newCDPSession(context.page));
+  }
+  const session = await touchSessions.get(context.page);
+  await session.send('Emulation.setTouchEmulationEnabled', { enabled });
+};
+
 /** A node of the accessibility tree of Chromium, as the browser tests read it (test/helpers/browser.ts: accessibleNode()). */
 export interface AccessibleNode {
   role: string;
@@ -142,7 +154,7 @@ export default defineVitestConfig({
             provider: playwright({ launchOptions: { executablePath: process.env.CHROMIUM_PATH || undefined }, actionTimeout: 5000 }),
             instances: [{ browser: 'chromium' }],
             viewport: { width: 1280, height: 800 },
-            commands: { emulateMedia, compileScss, accessibleNode, mouse, touch },
+            commands: { emulateMedia, compileScss, accessibleNode, mouse, touch, touchScreen },
             // No screenshot files in the repository: the error and the DOM say what failed.
             screenshotFailures: false,
           },

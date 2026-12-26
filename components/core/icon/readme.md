@@ -79,11 +79,13 @@ assistive technologies (`aria-hidden="true"`), the text next to it says what it 
 
 ### Used by
 
+ - [ds-suggestions](../suggestions)
  - [ds-tree](../tree)
 
 ### Graph
 ```mermaid
 graph TD;
+  ds-suggestions --> ds-icon
   ds-tree --> ds-icon
   style ds-icon fill:#f9f,stroke:#333,stroke-width:4px
 ```
