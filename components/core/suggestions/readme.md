@@ -32,6 +32,8 @@ The page keeps three things: the field (the focus, what was typed), the data (`o
 
 An option may have other fields. The events give back the object itself.
 
+The properties can be set before or after the element is in the page. With the custom elements (`dot-stash/components/ds-suggestions.js`), call `defineCustomElement()` first, as with every component.
+
 The data is not trusted. Every text is shown as text, never as HTML. Bad data never throws: `options` that are not an array give no option, and are reported with `console.error`. An option without a text label is skipped, and a bad range is ignored, each with one `console.warn` per change of `options`.
 
 ## Open and closed

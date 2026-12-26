@@ -90,6 +90,26 @@ const tap = async (element: Element) => {
 describe('ds-suggestions in a browser', () => {
   afterEach(() => setTouchScreen(false));
 
+  // The first test of the file: the component is not loaded yet when its properties are set.
+  it('takes its properties and place() from a page that creates it before the component is loaded', async () => {
+    const list = document.createElement('ds-suggestions') as unknown as List;
+    list.options = PEOPLE();
+    list.active = 3;
+    list.open = true;
+    expect(list.handleKey).toBeUndefined();
+    document.body.append(list);
+    const placed = list.place({ top: 100, bottom: 120, left: 100 });
+    await customElements.whenDefined('ds-suggestions');
+    await list.componentOnReady();
+    await placed;
+    await settle();
+
+    expect([list.active, list.activeId]).toEqual([3, option(3).id]);
+    expect([option(3).getAttribute('aria-selected'), boxOf(list).top]).toEqual(['true', 124]);
+    expect(list.handleKey(new KeyboardEvent('keydown', { key: 'ArrowUp' }))).toBe(true);
+    expect(list.active).toBe(1);
+  });
+
   it('a named listbox of options with their states, a polite live region, and no Tab stop', async () => {
     const { input } = await setup();
 
