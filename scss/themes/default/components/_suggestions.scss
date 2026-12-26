@@ -19,7 +19,7 @@ ds-suggestions {
   --ds-suggestions-description-color: #{ds-color(gray, darker)};
   --ds-suggestions-mark-color: inherit;
   --ds-suggestions-mark-background: transparent;
-  --ds-suggestions-image-size: #{ds-spacing(8)};
+  --ds-suggestions-image-size: #{ds-spacing(6)};
 }
 
 // A list with nothing to show has no box.
