@@ -15,6 +15,8 @@ declare module 'vitest/browser' {
     mouse: (action: 'move' | 'down' | 'up', x?: number, y?: number) => Promise<void>;
     /** Puts a finger on a point of the viewport, moves it, or lifts it (vitest.config.mts). */
     touch: (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number, y?: number) => Promise<void>;
+    /** Emulates a touch screen, as a context with `hasTouch`, or not (vitest.config.mts). */
+    touchScreen: (enabled: boolean) => Promise<void>;
   }
 }
 
@@ -38,6 +40,9 @@ export const touch = {
   move: (x: number, y: number) => commands.touch('touchMove', x, y),
   end: () => commands.touch('touchEnd'),
 };
+
+/** A touch screen, as a browser context with `hasTouch`, or not: a test that asks for one gives it back. */
+export const setTouchScreen = (enabled: boolean) => commands.touchScreen(enabled);
 
 /** The size of the page of the tests (vitest.config.mts), which each test gets back. */
 export const DEFAULT_VIEWPORT = { width: 1280, height: 800 };
