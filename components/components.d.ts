@@ -1245,8 +1245,7 @@ export namespace Components {
         "first": () => Promise<void>;
         /**
           * Gives the list a `keydown` event of the field (read-only, once the component is loaded): `if (list.handleKey(event)) { … }`. It returns `true`, with `preventDefault()` called, when it took the key.
-          * @readonly 
-          * @default (event: KeyboardEvent): boolean => {     // The keys of an input method (229), and those with a modifier, are not for the list.     if (!this.isShown || event.isComposing || event.keyCode === 229 || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) {       return false;     }     let isTaken = false;      switch (event.key) {       case 'ArrowDown':         isTaken = this.move(1);         break;       case 'ArrowUp':         isTaken = this.move(-1);         break;       case 'PageDown':         isTaken = this.move(DS_SUGGESTIONS_PAGE_SIZE);         break;       case 'PageUp':         isTaken = this.move(-DS_SUGGESTIONS_PAGE_SIZE);         break;       case 'Enter':       case 'Tab':         if ((event.key === 'Enter' || this.tabChooses) && this.toEnabledIndex(this.activeIndex) > -1) {           isTaken = true;           if (!event.repeat) {             this.chooseOption(this.activeIndex, 'key');           }         }         break;       case 'Escape':       case 'Esc':         isTaken = true;         // Closes the list only: a modal or a sidebar around the field stays open.         event.stopPropagation();         this.suggestionsDismiss.emit();         break;     }     if (isTaken) {       event.preventDefault();     }     return isTaken;   }
+          * @readonly
          */
         "handleKey": (event: KeyboardEvent) => boolean;
         /**
@@ -3825,8 +3824,7 @@ declare namespace LocalJSX {
         "autoActivate"?: boolean;
         /**
           * Gives the list a `keydown` event of the field (read-only, once the component is loaded): `if (list.handleKey(event)) { … }`. It returns `true`, with `preventDefault()` called, when it took the key.
-          * @readonly 
-          * @default (event: KeyboardEvent): boolean => {     // The keys of an input method (229), and those with a modifier, are not for the list.     if (!this.isShown || event.isComposing || event.keyCode === 229 || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) {       return false;     }     let isTaken = false;      switch (event.key) {       case 'ArrowDown':         isTaken = this.move(1);         break;       case 'ArrowUp':         isTaken = this.move(-1);         break;       case 'PageDown':         isTaken = this.move(DS_SUGGESTIONS_PAGE_SIZE);         break;       case 'PageUp':         isTaken = this.move(-DS_SUGGESTIONS_PAGE_SIZE);         break;       case 'Enter':       case 'Tab':         if ((event.key === 'Enter' || this.tabChooses) && this.toEnabledIndex(this.activeIndex) > -1) {           isTaken = true;           if (!event.repeat) {             this.chooseOption(this.activeIndex, 'key');           }         }         break;       case 'Escape':       case 'Esc':         isTaken = true;         // Closes the list only: a modal or a sidebar around the field stays open.         event.stopPropagation();         this.suggestionsDismiss.emit();         break;     }     if (isTaken) {       event.preventDefault();     }     return isTaken;   }
+          * @readonly
          */
         "handleKey"?: (event: KeyboardEvent) => boolean;
         /**

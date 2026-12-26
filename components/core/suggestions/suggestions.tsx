@@ -98,7 +98,7 @@ export class DSSuggestions {
 
   /** The id of the listbox, for the `aria-controls` of the field: unique, and stable for the life of the element (read-only). */
   @Prop() get listId(): string {
-    return `${this.rootId}`;
+    return this.rootId;
   }
 
   /**
