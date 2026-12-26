@@ -1,0 +1,112 @@
+// The structure of ds-suggestions: a column of the listbox, which scrolls inside, and of the text of loading or of no
+// result; hidden while it is not open; fixed once place() positions it, else where the page puts it. The live region is
+// hidden on the screen and read. The look (the box, the options, the active one, the marks) is the theme's
+// (components/_suggestions.scss).
+
+/**
+ * @prop --ds-suggestions-max-height: Maximum height of the list, above which it scrolls (`place()` may give it less).
+ * @prop --ds-suggestions-width: Width of the list. In the flow of the page or positioned by it, `auto` fills the space.
+ * @prop --ds-suggestions-gap: Distance between the anchor of `place()` and the list, and to the edges of the viewport.
+ * @prop --ds-suggestions-z-index: Stack level of a list positioned by `place()`.
+ * @prop --ds-suggestions-background: Background of the list.
+ * @prop --ds-suggestions-color: Text color of the list.
+ * @prop --ds-suggestions-border-color: Border color of the list.
+ * @prop --ds-suggestions-radius: Corner radius of the list.
+ * @prop --ds-suggestions-shadow: Shadow of the list.
+ * @prop --ds-suggestions-active-background: Background of the active option.
+ * @prop --ds-suggestions-active-color: Text color of the active option.
+ * @prop --ds-suggestions-description-color: Text color of the descriptions and of the texts of loading and of no result.
+ * @prop --ds-suggestions-mark-color: Text color of the marked parts of a label.
+ * @prop --ds-suggestions-mark-background: Background of the marked parts of a label.
+ * @prop --ds-suggestions-image-size: Width and height of the image of an option.
+ */
+
+.ds-suggestions {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-width: 100%;
+  max-height: var(--ds-suggestions-max-height, 20rem);
+  overflow: hidden;
+  // Read by place(): the computed value of a length is in px.
+  scroll-margin-top: var(--ds-suggestions-gap, 4px);
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+
+  &.--placed {
+    position: fixed;
+    width: var(--ds-suggestions-width, max-content);
+    margin: 0;
+    z-index: var(--ds-suggestions-z-index, 1000);
+  }
+
+  &__list {
+    position: relative;
+    flex: 0 1 auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    list-style: none;
+  }
+
+  &__option {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    touch-action: manipulation;
+
+    &.--disabled {
+      cursor: default;
+    }
+  }
+
+  &__image {
+    flex-shrink: 0;
+    width: var(--ds-suggestions-image-size, 2rem);
+    height: var(--ds-suggestions-image-size, 2rem);
+    object-fit: cover;
+    -webkit-user-drag: none;
+  }
+
+  &__icon {
+    flex-shrink: 0;
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__label,
+  &__description {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__message {
+    flex-shrink: 0;
+  }
+
+  &__status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    border: 0;
+    white-space: nowrap;
+  }
+}
+
+// After the rule above, which sets its display.
+ds-suggestions:not([open]),
+ds-suggestions[hidden] {
+  display: none;
+}

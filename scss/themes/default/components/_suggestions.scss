@@ -1,0 +1,91 @@
+@use '../tokens' as *;
+
+// ds-suggestions: the box, the options (the active one, which the keys move and choose, with the focus indicator inside
+// it, as the focus stays in the field), the marks of what matches, the texts of loading and of no result. The custom
+// properties are documented in components/core/suggestions/readme.md; the structure is in the component stylesheet.
+
+ds-suggestions {
+  --ds-suggestions-max-height: 20rem;
+  --ds-suggestions-width: 20rem;
+  --ds-suggestions-gap: #{ds-spacing(1)};
+  --ds-suggestions-z-index: 1000;
+  --ds-suggestions-background: #{ds-color(gray, white)};
+  --ds-suggestions-color: #{ds-color(gray, darkest)};
+  --ds-suggestions-border-color: #{ds-color(gray, light)};
+  --ds-suggestions-radius: #{ds-radius(md)};
+  --ds-suggestions-shadow: 0 4px 12px #{ds-color(shadow, base)};
+  --ds-suggestions-active-background: #{ds-color(primary, light)};
+  --ds-suggestions-active-color: #{ds-color(primary, darker)};
+  --ds-suggestions-description-color: #{ds-color(gray, darker)};
+  --ds-suggestions-mark-color: inherit;
+  --ds-suggestions-mark-background: transparent;
+  --ds-suggestions-image-size: #{ds-spacing(8)};
+}
+
+// A list with nothing to show has no box.
+.ds-suggestions:not(.--blank) {
+  border: 1px solid var(--ds-suggestions-border-color);
+  border-radius: var(--ds-suggestions-radius);
+  background-color: var(--ds-suggestions-background);
+  color: var(--ds-suggestions-color);
+  box-shadow: var(--ds-suggestions-shadow);
+}
+
+.ds-suggestions:not(.--empty) .ds-suggestions__list {
+  padding: ds-spacing(1) 0;
+}
+
+.ds-suggestions__option {
+  gap: ds-spacing(2);
+  padding: ds-spacing(2) ds-spacing(3);
+
+  // The active option, under the pointer too: the focus indicator, inside the option, as the list cuts what overflows it.
+  &.--active {
+    @include ds-focus-ring();
+    outline-offset: calc(-1 * #{ds-focus(width)});
+    background-color: var(--ds-suggestions-active-background);
+    color: var(--ds-suggestions-active-color);
+
+    .ds-suggestions__description {
+      color: inherit;
+    }
+
+    // In forced colors too, with the colors of the system for a selection.
+    @media (forced-colors: active) {
+      forced-color-adjust: none;
+      background-color: Highlight;
+      color: HighlightText;
+      outline-color: HighlightText;
+    }
+  }
+
+  &.--disabled {
+    opacity: 0.5;
+
+    @media (forced-colors: active) {
+      color: GrayText;
+      opacity: 1;
+    }
+  }
+}
+
+.ds-suggestions__image {
+  border-radius: 50%;
+  background-color: ds-color(gray, lighter);
+}
+
+.ds-suggestions__description {
+  color: var(--ds-suggestions-description-color);
+  font-size: ds-font-size(text, note);
+}
+
+.ds-suggestions__mark {
+  background-color: var(--ds-suggestions-mark-background);
+  color: var(--ds-suggestions-mark-color);
+  font-weight: 700;
+}
+
+.ds-suggestions__message {
+  padding: ds-spacing(2) ds-spacing(3);
+  color: var(--ds-suggestions-description-color);
+}
